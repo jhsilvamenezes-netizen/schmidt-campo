@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-IY6ZIPXtrbOAVqvucPkj7t4xNbGUqHj1DpnJAlR1FHg=' 'sha256-iZ4pIvxP/+A4ESNVKdwDvXCR0aqxIwwM1NlVXeH0yRo='; style-src 'sha256-rD9nY4xZUcUh7spBQxcapUuNfTJPeEEAjKgdm45mJBk='; img-src 'self' data: blob: https://services.arcgisonline.com; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-IY6ZIPXtrbOAVqvucPkj7t4xNbGUqHj1DpnJAlR1FHg=' 'sha256-81EZOEy1DXmlyFXwYkuDX88bnjzXLfd05MkBOueK37w='; style-src 'sha256-s1sNrpmriZD+2XthftNyJDeWs0drOWirSdugZTfhgvI='; img-src 'self' data: blob: https://services.arcgisonline.com; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#023628" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#01261c" media="(prefers-color-scheme: dark)">
 <title>SCHMIDT CAMPO</title>
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="marca.svg"><link rel="apple-touch-icon" href="marca-180.png"><link rel="manifest" href="app.webmanifest">
@@ -482,6 +482,36 @@ main.tab-in>*:not(.map){animation:entra 180ms cubic-bezier(.2,.7,.2,1)}
 [data-design="4"] :is(.li .id,nav button){letter-spacing:normal}
 [data-design="4"] .big.md{font-size:22px}
 [data-design="4"] .navpill b{font-weight:700}
+/* 5.3 · mapa refinado: ponto com aro claro e sombra curta (menos peso visual, número mais nítido); rótulos de tiro e
+   medidas em etiquetas; lote com contorno um pouco mais fino. O modo Sol mantém o aro preto (contraste máximo). */
+[data-design="4"]:not(.sun) .map-svg .pt circle{stroke:#fffdf5;stroke-width:2.25;filter:drop-shadow(0 0 .6px #0b2f23b3) drop-shadow(0 1.5px 2px #0b2f2347)}
+[data-design="4"]:not(.sun) .map-svg .pt text{font-weight:700;fill:#1c1606}
+[data-design="4"] .map-svg .lot{stroke-width:2}
+[data-design="4"] .map-svg .pill rect{fill:var(--sf);stroke:color-mix(in srgb,var(--fl) 28%,transparent);stroke-width:1;filter:drop-shadow(0 1px 1.5px #0b2f2329)}
+[data-design="4"] .map-svg .pill text{stroke:none}
+[data-design="4"] .map-svg .pill.tid text{fill:var(--br);font-weight:700}
+[data-design="4"] .map-svg .pill.med text{fill:var(--ink)}
+:root.sun .map-svg .pill rect{fill:#fff;stroke:#000;stroke-width:1.5;filter:none}
+/* 5.3 · identidade do lote: etiqueta da cultura (cor própria, sempre com o nome escrito), variedade embaixo e o plano
+   numa coluna à direita, alinhada pelos números */
+.ct{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font:600 13px var(--f);white-space:nowrap;border:1px solid transparent}
+.ct.soja{background:var(--br2);color:var(--br)}
+.ct.milho{background:color-mix(in srgb,var(--gold) 20%,var(--sf));color:color-mix(in srgb,var(--gold) 55%,var(--ink))}
+.ct.algodao{background:var(--sf2);color:var(--ink);border-color:var(--ln)}
+.ct.nd{background:transparent;color:var(--mu);border-color:var(--ln);border-style:dashed}
+:root.sun .ct{background:#fff;color:#000;border:1.5px solid #000}
+.li .l1{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.li .l1 b{font:600 14px var(--f);font-variant-numeric:tabular-nums}
+.li .x .sub{margin-top:3px}
+.ss{display:block;margin-top:2px;color:var(--mu);font-size:13px}.hero .ss{margin-top:6px}
+.li .pl{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;font-variant-numeric:tabular-nums}
+.li .pl b{font:600 14px var(--f);color:var(--ink)}.li .pl small{font-size:13px;color:var(--mu)}
+.hero .hid{min-width:0}
+.hero .cv{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:6px;color:var(--mu)}
+.hero .m3{margin:14px 0 4px}
+.hero .thumb{flex:none;width:56px;height:56px;align-self:flex-start}
+.hero .thumb path{fill:color-mix(in srgb,var(--ptf) 55%,transparent);stroke:var(--br);stroke-width:1.75;stroke-linejoin:round}
+:root.sun .hero .thumb path{fill:#fff;stroke:#000}
 </style></head>
 <body>
 <div id="splash" aria-hidden="true"><img src="marca-logo.png" alt="" width="168" height="168"><b class="wm">SCHMIDT CAMPO</b><small>Planejamento de amostragem</small></div>
@@ -4843,9 +4873,12 @@ function space(w, h, measure) {
   return { circles, boxes, freeBox,
     /** Primeira posição livre entre as candidatas [x, y, âncora]; ocupa e devolve a caixa, ou null. */
     place(cands, text, cls) {
-      const m = measure(text, FONTS[cls]), wd = m.w + 2;
-      for (const [x, y, anc] of cands) {
-        const x0 = anc === 'start' ? x : anc === 'end' ? x - wd : x - wd / 2, bx = /** @type {[number, number, number, number]} */ ([x0, y - m.a - 1, x0 + wd, y + m.d + 1]);
+      // 5.3 · tiro e medidas viram etiqueta: a caixa já inclui a margem da etiqueta (nada encosta nem sai da tela)
+      const m = measure(text, FONTS[cls]), pad = cls === 'tid' || cls === 'med' ? 7 : 0, wd = m.w + 2;
+      for (const [cx, y, anc] of cands) {
+        const x = anc === 'start' ? cx + pad : anc === 'end' ? cx - pad : cx;
+        const x0 = anc === 'start' ? x : anc === 'end' ? x - wd : x - wd / 2;
+        const bx = /** @type {[number, number, number, number]} */ (pad ? [x0 - pad, y - 14, x0 + wd + pad, y + 6] : [x0, y - m.a - 1, x0 + wd, y + m.d + 1]);
         if (freeBox(bx)) { boxes.push(bx); return { x, y, anc, bx }; }
       }
       return null;
@@ -4879,7 +4912,15 @@ function nearestOn(line, [px, py]) {
   return best;
 }
 const anchorFor = dx => (dx > 3 ? 'start' : dx < -3 ? 'end' : 'middle');
-const text = (cls, p, s) => `<text class="${cls}" text-anchor="${p.anc}" x="${f1(p.x)}" y="${f1(p.y)}">${s}</text>`;
+// 5.3 · rótulos de tiro e medidas em etiqueta (fundo arredondado do tamanho da caixa ocupada), legíveis sobre o lote,
+// a grade ou o satélite
+const PILL = /^(tid|med-t|med-p)/;
+const text = (cls, p, s) => {
+  const t = `<text class="${cls}" text-anchor="${p.anc}" x="${f1(p.x)}" y="${f1(p.y)}">${s}</text>`;
+  if (!PILL.test(cls) || !p.bx) return t;
+  const [a, b, c, d] = p.bx;
+  return `<g class="pill ${cls.startsWith('tid') ? 'tid' : 'med'}"><rect x="${f1(a)}" y="${f1(b)}" width="${f1(c - a)}" height="${f1(d - b)}" rx="${f1((d - b) / 2)}"/>${t}</g>`;
+};
 /** Cota: linha com traços nas pontas. */
 function cota(cls, a, b) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * 5, ny = (b[0] - a[0]) / L * 5;
@@ -5163,7 +5204,7 @@ return Object.freeze({FONTS,mapMarkup});
 })();
 // src/app3/views.mjs
 const __m_app3_views=(()=>{
-const { esc } = __m_app3_format;
+const { esc, num, plural } = __m_app3_format;
 // 3.0 · telas em HTML (sem estilo inline: CSP). Recebem dados prontos do planner; não calculam nada.
 // 3.24 · aqui ficam só as peças comuns (ícones, medidas, selos, folha); cada aba tem o seu arquivo views-*.mjs.
 
@@ -5191,7 +5232,24 @@ const sheet = (title, body) => `<div class="ov" data-close><section class="sheet
 
 const menuBody = items => items.map(([id, label]) => `<button class="lnk" data-open="${id}">${esc(label)}</button>`).join('');
 
-return Object.freeze({ICONS,GRAB,metrics,chip,sw,sheet,menuBody});
+// 5.3 · identidade do lote, igual em todo lugar: área (1 casa), cultura (etiqueta com cor própria) e variedade, com a
+// 2ª safra quando houver. O plano (pontos e tiros) fica numa coluna à direita, separado do que é do lote.
+const CULT = { Soja: 'soja', Milho: 'milho', 'Algodão': 'algodao' };
+const cultTag = c => `<span class="ct ${CULT[c?.cultura] || 'nd'}">${esc(c?.cultura || 'a confirmar')}</span>`;
+const variety = c => esc(c?.variedade || 'Variedade a confirmar');
+/** 2ª safra: completa no cartão do lote e em Dados; na lista, só a cultura (cabe numa linha a 360 px). */
+const second = (c, short = false) => {
+  if (!c?.segundaSafra) return '';
+  const first = c.segundaSafra.split(' ')[0], t = short && CULT[first] ? first : c.segundaSafra;
+  return `<span class="ss">2ª safra: ${esc(t)}</span>`;
+};
+/** Linha de lote: código, área + cultura, variedade, e pontos/tiros à direita (ou "calculando"). */
+const lotRow = ({ code, ha, cult, plan, alerts = 0, on = false, attr }) => `<button class="li lotrow${on ? ' on' : ''}" ${attr} aria-pressed="${on}">`
+  + `<span class="id">${esc(code)}</span><span class="x"><span class="l1"><b>${num(ha, 1)} ha</b>${cultTag(cult)}${alerts ? `<span class="chip alerta">${alerts === 1 ? '1 aviso' : `${alerts} avisos`}</span>` : ''}</span>`
+  + `<small class="sub">${variety(cult)}${second(cult, true)}</small></span>`
+  + `<span class="pl">${plan ? `<b>${plural(plan.pontos, 'ponto', 'pontos')}</b><small>${plural(plan.tiros, 'tiro', 'tiros')}</small>` : '<small class="sk">calculando…</small>'}</span></button>`;
+
+return Object.freeze({ICONS,GRAB,metrics,chip,sw,sheet,menuBody,cultTag,variety,second,lotRow});
 })();
 // src/app3/views-mapa.mjs
 const __m_app3_views_mapa=(()=>{
@@ -5347,11 +5405,12 @@ return Object.freeze({monitorView});
 // src/app3/views-mais.mjs
 const __m_app3_views_mais=(()=>{
 const { esc, num } = __m_app3_format;
+const { lotRow } = __m_app3_views;
 // 3.24 · menu Mais e Arquivos em HTML (dados, cálculo, versões, cópia, lotes, fichas, vitrine). Sem DOM.
 
 /** 5.0 · dados do lote só com o essencial: área, cultura e variedade (2ª safra quando houver), rumo e alertas reais. */
 function dadosBody(field, findings, cult) {
-  const rows = [['Área', `${num(field.areaOfficialHa, 2)} ha`], ['Cultura', cult?.cultura || 'a confirmar'], ['Variedade', cult?.variedade || 'a confirmar'],
+  const rows = [['Fazenda', field.farm], ['Área oficial', `${num(field.areaOfficialHa, 2)} ha`], ['Cultura', cult?.cultura || 'a confirmar'], ['Variedade', cult?.variedade || 'a confirmar'],
     ...(cult?.segundaSafra ? [['2ª safra', cult.segundaSafra]] : []), ['Rumo da planilha', Number.isFinite(field.bearing) ? `${num(field.bearing, 1)}°` : '—']];
   const alerts = findings.filter(x => x.level !== 'info');
   return `<dl class="dl">${rows.map(([k, val]) => `<dt>${k}</dt><dd>${esc(val)}</dd>`).join('')}</dl>
@@ -5360,8 +5419,9 @@ ${alerts.map(x => `<p class="ck ${x.level}">${esc(x.message)}</p>`).join('')}`;
 
 const calculoBody = steps => steps.map(s => `<details class="ex"><summary>${esc(s.etapa)}</summary>${s.texto.map(t => `<p>${esc(t)}</p>`).join('')}</details>`).join('');
 
-/** Todos os lotes: pontos, tiros e alertas do plano salvo (ou recomendado). */
-const allLotsBody = rows => `<div class="card list">${rows.map(r => `<button class="li lotrow" data-lot="${esc(r.key)}"><span class="id">${esc(r.code)}</span><span class="x">${num(r.pontos)} pontos · ${num(r.tiros)} tiros<br><small>${esc(r.farm)}${r.cultura ? ` · ${esc(r.cultura)}` : ''}</small></span><span class="r">${r.alerts ? `<span class="chip alerta">${r.alerts === 1 ? '1 aviso' : `${r.alerts} avisos`}</span>` : '<span class="chip ok">ok</span>'}</span></button>`).join('')}</div>`;
+/** Todos os lotes: por fazenda, na mesma linha da aba Lotes (área, cultura, variedade; pontos e tiros); avisos só quando há. */
+const allLotsBody = rows => [...rows.reduce((m, r) => m.set(r.farm, [...(m.get(r.farm) || []), r]), new Map())]
+  .map(([farm, rs]) => `<section class="card list"><h3 class="h">${esc(farm)}</h3>${rs.map(r => lotRow({ code: r.code, ha: r.ha, cult: r.cult, plan: r, alerts: r.alerts, attr: `data-lot="${esc(r.key)}"` })).join('')}</section>`).join('');
 
 
 return Object.freeze({dadosBody,calculoBody,allLotsBody});
@@ -6854,7 +6914,7 @@ function installMais(app) {
   const { fields, keys, ui, store, storage, culturas } = app;
   const recents = () => { try { return JSON.parse(storage.getItem(RECENT_KEY) || '[]').filter(k => fields[k]); } catch { return []; } };
   const pushRecent = k => { try { storage.setItem(RECENT_KEY, JSON.stringify([k, ...recents().filter(x => x !== k)].slice(0, 4))); } catch { /* sem armazenamento: só não lembra */ } };
-  const lotButton = k => `<button class="lotb${k === ui.key ? ' on' : ''}" data-lot="${esc(k)}">${esc(fields[k].code)}<small>${num(fields[k].areaOfficialHa)} ha</small></button>`;
+  const lotButton = k => `<button class="lotb${k === ui.key ? ' on' : ''}" data-lot="${esc(k)}">${esc(fields[k].code)}<small>${num(fields[k].areaOfficialHa, 1)} ha</small></button>`;
   function lotList(q = '') {
     const norm = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), nq = norm(q.trim());
     const hit = keys.filter(k => !nq || norm(`${fields[k].code} ${fields[k].farm}`).includes(nq));
@@ -6875,9 +6935,9 @@ function installMais(app) {
       let row;
       // 4.2 · plano recomendado sem ajuste: a linha já vem pronta no arquivo (mesmos números, conferidos no teste)
       const pre = !st.paramsByField?.[k] && !edits ? app.recNow(f, {}, k)?.linha : null;
-      if (pre) row = { key: k, code: f.code, farm: f.farm, cultura: culturas?.[k]?.cultura, ...pre };
-      else try { const sc = P.planInUse(f, params, edits); row = { key: k, code: f.code, farm: f.farm, cultura: culturas?.[k]?.cultura, pontos: sc.samples.length, tiros: sc.selected.length, p95: sc.coverage.p95, alerts: sc.warnings.filter(w => w.level !== 'info').length }; }
-      catch { row = { key: k, code: f.code, farm: f.farm, cultura: culturas?.[k]?.cultura, pontos: 0, tiros: 0, p95: null, alerts: 1 }; }
+      if (pre) row = { key: k, code: f.code, farm: f.farm, ha: f.areaOfficialHa, cult: culturas?.[k], cultura: culturas?.[k]?.cultura, ...pre };
+      else try { const sc = P.planInUse(f, params, edits); row = { key: k, code: f.code, farm: f.farm, ha: f.areaOfficialHa, cult: culturas?.[k], cultura: culturas?.[k]?.cultura, pontos: sc.samples.length, tiros: sc.selected.length, p95: sc.coverage.p95, alerts: sc.warnings.filter(w => w.level !== 'info').length }; }
+      catch { row = { key: k, code: f.code, farm: f.farm, ha: f.areaOfficialHa, cult: culturas?.[k], cultura: culturas?.[k]?.cultura, pontos: 0, tiros: 0, p95: null, alerts: 1 }; }
       rowCache.set(id, row);
     }
     return rowCache.get(id);
@@ -6997,10 +7057,18 @@ function installLotes(app) {
     const P = ([x, y]) => `${(ox + (x - x0) * s).toFixed(1)} ${(oy + (y1 - y) * s).toFixed(1)}`;
     let polys = '', labels = '';
     for (const k of ks) {
-      const rings = shapeOf(k), on = k === ui.key, [cx, cy] = fields[k].centroidUTM;
+      const rings = shapeOf(k), on = k === ui.key;
       polys += `<path class="flot${on ? ' on' : ''}" data-pick="${esc(k)}" d="${rings.map(rg => `M${rg.map(P).join('L')}Z`).join('')}"/>`;
-      const [lx, ly] = P([cx, cy]).split(' ');
-      labels += `<text class="fcode${on ? ' on' : ''}" x="${lx}" y="${(+ly + 4).toFixed(1)}">${esc(fields[k].code)}</text>`;
+    }
+    // 5.3 · códigos fora do zoom (tamanho fixo na tela) e sem sobrepor: o lote em uso primeiro, depois os maiores; o
+    // código que não cabe nesta escala aparece ao aproximar (antes, RA8/RA9, P2/RB9 e RB8/P3 se encavalavam)
+    const boxes = [], order = ks.slice().sort((a, b) => (a === ui.key ? -1 : b === ui.key ? 1 : fields[b].areaOfficialHa - fields[a].areaOfficialHa));
+    for (const k of order) {
+      const on = k === ui.key, [lx, ly] = P(fields[k].centroidUTM).split(' ').map(Number), code = fields[k].code;
+      const sx = view.x + view.k * lx, sy = view.y + view.k * ly + 4, hw = code.length * 3.9 + 3, bx = [sx - hw, sy - 13, sx + hw, sy + 4];
+      if (!on && boxes.some(b => bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1])) continue;
+      boxes.push(bx);
+      labels += `<text class="fcode${on ? ' on' : ''}" x="${sx.toFixed(1)}" y="${sy.toFixed(1)}">${esc(code)}</text>`;
     }
     // escala: barra redonda (500 m, 1 km, 2 km…) de no máximo ~30% da largura
     const target = (W * 0.3) / s, len = [250, 500, 1000, 2000, 5000].filter(v => v <= target).pop() || 250, L = len * s;
@@ -7008,7 +7076,7 @@ function installLotes(app) {
     let grid = '';
     for (let gx = Math.floor(x0 / len) * len; gx <= x1 + len; gx += len) { const X = P([gx, 0]).split(' ')[0]; grid += `M${X} ${(oy - len * s).toFixed(1)}V${(H - oy + len * s).toFixed(1)}`; }
     for (let gy = Math.floor(y0 / len) * len; gy <= y1 + len; gy += len) { const Y = P([0, gy]).split(' ')[1]; grid += `M${(ox - len * s).toFixed(1)} ${Y}H${(W - ox + len * s).toFixed(1)}`; }
-    el.innerHTML = `<svg class="map-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lotes da fazenda ${esc(farm)}"><g transform="translate(${view.x.toFixed(1)} ${view.y.toFixed(1)}) scale(${view.k.toFixed(3)})"><path class="mgrid" vector-effect="non-scaling-stroke" d="${grid}"/>${polys}${labels}</g>
+    el.innerHTML = `<svg class="map-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lotes da fazenda ${esc(farm)}"><g transform="translate(${view.x.toFixed(1)} ${view.y.toFixed(1)}) scale(${view.k.toFixed(3)})"><path class="mgrid" vector-effect="non-scaling-stroke" d="${grid}"/>${polys}</g>${labels}
 <g class="scale" transform="translate(14 ${Hv - 14})"><path d="M0 -6V0H${L.toFixed(1)}V-6"/><text x="0" y="-10">${num(len)} m</text></g><g class="north" transform="translate(${W - 18} 16)"><text x="0" y="8">N</text><path d="M0 14V30M-4 19L0 14L4 19"/></g></svg>`
       + (view !== ID ? '<button class="fit" data-act="farm-fit" aria-label="Enquadrar a fazenda">⤢</button>' : '');
     if (!el.dataset.g) {
@@ -7024,11 +7092,22 @@ function installLotes(app) {
     ui.key = k; store.update({ fieldKey: k }); app.render();
   }
 
+  // 5.3 · miniatura do formato de cada lote (norte para cima), feita uma vez por lote: reconhece o lote de relance
+  const thumbs = new Map();
+  const thumb = k => {
+    if (thumbs.has(k)) return thumbs.get(k);
+    const rings = shapeOf(k), B = 34, pad = 3;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const ring of rings) for (const [x, y] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const s = (B - 2 * pad) / Math.max(x1 - x0, y1 - y0, 1), ox = (B - s * (x1 - x0)) / 2, oy = (B - s * (y1 - y0)) / 2;
+    const d = rings.map(rg => `M${rg.map(([x, y]) => `${(ox + (x - x0) * s).toFixed(1)} ${(oy + (y1 - y) * s).toFixed(1)}`).join('L')}Z`).join('');
+    const h = `<svg class="thumb" width="${B}" height="${B}" viewBox="0 0 ${B} ${B}" aria-hidden="true"><path d="${d}"/></svg>`;
+    thumbs.set(k, h);
+    return h;
+  };
   const rowHtml = k => {
-    const f = fields[k], r = ready.get(k), on = k === ui.key;
-    return `<button class="li lotrow${on ? ' on' : ''}" data-pick="${esc(k)}" aria-pressed="${on}"><span class="id">${esc(f.code)}</span><span class="x"><b>${num(f.areaOfficialHa, 1)} ha</b>`
-      + `<small class="sub">${r ? `${plural(r.pontos, 'ponto', 'pontos')} · ${plural(r.tiros, 'tiro', 'tiros')}${cult(k) ? ` · ${esc(cult(k).cultura)}` : ''}` : '<span class="sk">calculando…</span>'}</small></span>`
-      + '</button>';
+    const f = fields[k], r = ready.get(k);
+    return V.lotRow({ code: f.code, ha: f.areaOfficialHa, cult: cult(k), plan: r, on: k === ui.key, attr: `data-pick="${esc(k)}"` });
   };
   function totals(ks) {
     const ha = ks.reduce((a, k) => a + fields[k].areaOfficialHa, 0), done = ks.filter(k => ready.has(k));
@@ -7046,9 +7125,10 @@ function installLotes(app) {
     if (cs) ready.set(ui.key, { key: ui.key, pontos: cs.samples.length, tiros: cs.selected.length, p95: cs.coverage.p95, alerts: cs.warnings.filter(w => w.level !== 'info').length });
     const fs = farms(), ks = farmKeys(farm), f = fields[ui.key], r = ready.get(ui.key);
     const seg = `<div class="seg${fs.length > 2 ? ' s3' : ''}" role="group" aria-label="Fazenda">${fs.map(x => `<button data-farm-pick="${esc(x)}" class="${x === farm ? 'on' : ''}" aria-pressed="${x === farm}">${esc(x)}</button>`).join('')}</div>`;
-    const sel = f.farm === farm ? `<section class="card hero"><div class="row-sb"><div><p class="eyebrow">Lote em uso</p><p class="big">${esc(f.code)} <span>· ${num(f.areaOfficialHa, 1)} ha</span></p>${cult(ui.key) ? `<p class="mu">${esc(cult(ui.key).cultura)} · ${esc(cult(ui.key).variedade)}</p>` : ''}</div>`
-      + '</div>'
-      + `<p class="mu">${r ? `${plural(r.pontos, 'ponto', 'pontos')} · ${plural(r.tiros, 'tiro', 'tiros')} · 95% do lote &lt; ${num(r.p95)} m` : '<span class="sk">Calculando o plano…</span>'}</p>`
+    const sel = f.farm === farm ? `<section class="card hero"><div class="row-sb"><div class="hid"><p class="eyebrow">Lote em uso</p><p class="big">${esc(f.code)} <span>· ${num(f.areaOfficialHa, 1)} ha</span></p>`
+      + `<p class="cv">${V.cultTag(cult(ui.key))}<span>${V.variety(cult(ui.key))}</span></p>${V.second(cult(ui.key))}</div>${thumb(ui.key)}</div>`
+      + (r ? `<div class="m3"><div class="m"><small>Pontos</small><b>${num(r.pontos)}</b></div><div class="m"><small>Tiros</small><b>${num(r.tiros)}</b></div>`
+        + `<button class="m" data-term="95% do lote"><small>95% do lote</small> <b>${num(r.p95)} m</b></button></div>` : '<p class="mu"><span class="sk">Calculando o plano…</span></p>')
       + '<div class="two"><button class="btn p" data-go="mapa">Abrir no mapa</button><button class="btn" data-go="plano">Plano</button></div></section>' : '';
     return `<div class="map sm farm" data-farm></div><div class="scroll">${V.GRAB}${sel}<section class="card"><h2 class="h">Fazenda ${esc(farm)}</h2>${seg}<div data-tot>${totals(ks)}</div></section>
 <section class="card list"><h2 class="h">Lotes</h2><div data-rows>${ks.map(rowHtml).join('')}</div></section></div>`;

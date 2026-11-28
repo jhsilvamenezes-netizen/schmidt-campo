@@ -28,9 +28,12 @@ function space(w, h, measure) {
   return { circles, boxes, freeBox,
     /** Primeira posição livre entre as candidatas [x, y, âncora]; ocupa e devolve a caixa, ou null. */
     place(cands, text, cls) {
-      const m = measure(text, FONTS[cls]), wd = m.w + 2;
-      for (const [x, y, anc] of cands) {
-        const x0 = anc === 'start' ? x : anc === 'end' ? x - wd : x - wd / 2, bx = /** @type {[number, number, number, number]} */ ([x0, y - m.a - 1, x0 + wd, y + m.d + 1]);
+      // 5.3 · tiro e medidas viram etiqueta: a caixa já inclui a margem da etiqueta (nada encosta nem sai da tela)
+      const m = measure(text, FONTS[cls]), pad = cls === 'tid' || cls === 'med' ? 7 : 0, wd = m.w + 2;
+      for (const [cx, y, anc] of cands) {
+        const x = anc === 'start' ? cx + pad : anc === 'end' ? cx - pad : cx;
+        const x0 = anc === 'start' ? x : anc === 'end' ? x - wd : x - wd / 2;
+        const bx = /** @type {[number, number, number, number]} */ (pad ? [x0 - pad, y - 14, x0 + wd + pad, y + 6] : [x0, y - m.a - 1, x0 + wd, y + m.d + 1]);
         if (freeBox(bx)) { boxes.push(bx); return { x, y, anc, bx }; }
       }
       return null;
@@ -64,7 +67,15 @@ function nearestOn(line, [px, py]) {
   return best;
 }
 const anchorFor = dx => (dx > 3 ? 'start' : dx < -3 ? 'end' : 'middle');
-const text = (cls, p, s) => `<text class="${cls}" text-anchor="${p.anc}" x="${f1(p.x)}" y="${f1(p.y)}">${s}</text>`;
+// 5.3 · rótulos de tiro e medidas em etiqueta (fundo arredondado do tamanho da caixa ocupada), legíveis sobre o lote,
+// a grade ou o satélite
+const PILL = /^(tid|med-t|med-p)/;
+const text = (cls, p, s) => {
+  const t = `<text class="${cls}" text-anchor="${p.anc}" x="${f1(p.x)}" y="${f1(p.y)}">${s}</text>`;
+  if (!PILL.test(cls) || !p.bx) return t;
+  const [a, b, c, d] = p.bx;
+  return `<g class="pill ${cls.startsWith('tid') ? 'tid' : 'med'}"><rect x="${f1(a)}" y="${f1(b)}" width="${f1(c - a)}" height="${f1(d - b)}" rx="${f1((d - b) / 2)}"/>${t}</g>`;
+};
 /** Cota: linha com traços nas pontas. */
 function cota(cls, a, b) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * 5, ny = (b[0] - a[0]) / L * 5;
