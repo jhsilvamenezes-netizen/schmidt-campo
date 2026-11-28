@@ -613,3 +613,28 @@ cada tiro repartindo os seus pelo próprio comprimento (desencontrados entre viz
 RB6: 8 tiros 21 → 24 pontos (vazio 525 → 372 m); 10 tiros 21 → 30 pontos (473 → 362 m, sem retalho, borda ≥ 94 m).
 O recomendado e o bloco não mudam. Teste: `app3-planner.test.mjs` (pontos iguais, nunca abaixo do mínimo, RB6 com 10).
 
+
+## 38. Validação da metodologia e análise visual dos 51 lotes (28/11)
+**Análise visual:** os 51 planos recomendados desenhados lado a lado, com o maior vazio comparado ao ótimo teórico (grade
+hexagonal com o mesmo número de pontos). Retângulos e pivôs: 1,17–1,30× (regulares). Fora da curva: BD5 2,50× (cunha
+longa), RB9 2,52× (meia-lua), RC8 1,63×, RB7/RB8/RA9 1,54×.
+
+**Código de validação (`audit/metodologia.test.mjs`, no CI):**
+| Propriedade | Resultado |
+|---|---|
+| Mover o lote de lugar não muda tiros, pontos nem cobertura | 51 de 51 |
+| Girar o lote junto com o rumo (13°) mantém as posições | 49 de 51; RB8 e RB9 mudam (busca do 95% da 2.x usa grade alinhada ao norte; maior vazio 4–10%) |
+| Nenhum maior vazio abaixo do piso teórico (n círculos cobrem a área) | 51 de 51 (prova de que o cálculo exato não erra para menos) |
+| Mínimo de pontos, bordadura ≥ 15 m, todo tiro com ponto, espaçamento na barra | 51 de 51 |
+| Sem área descoberta (alerta da Conferência) | 49 de 51; RA9 e RB9 são exceções (ver abaixo) |
+| Ponto no seu tiro e dentro do lote, numeração 1..n, resultado repetível | 51 de 51 |
+| Regra mais densa nunca dá menos pontos | 51 de 51 |
+
+**Testado e não adotado: "guarda do grande vazio"** (trocar ±1 tiro quando o maior vazio cai ≥ 15% e o 95% piora ≤ 5%).
+Só o BD5 se encaixava (4 → 3 tiros, maior vazio 689 → 468 m), mas a área fora do alcance subia de 2,9 para 6,6 ha e a
+Conferência passaria a alertar. Fica o plano de hoje com "Distribuir melhor os pontos" (que o app já sugere no BD5:
+maior vazio 689 → 610 m, área fora do alcance 2,9 → 1,6 ha).
+
+**RA9 e RB9:** com tiros retos no rumo da planilha, os braços da meia-lua ficam fora do alcance qualquer que seja o
+número de pontos (RB9: 10,6–15,9 ha com 2 a 8 pontos). Limite do método linear nesses formatos; o alerta da Conferência
+está correto. Para melhorar de verdade, só com ponto fora do tiro (decisão do proprietário; fora do método atual).
