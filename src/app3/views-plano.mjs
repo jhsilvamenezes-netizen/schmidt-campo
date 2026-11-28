@@ -30,14 +30,14 @@ export function checkCard(list) {
   const bad = list.filter(c => c.level !== 'ok'), ok = list.filter(c => c.level === 'ok');
   return `<section class="card conf"><h2 class="h">Conferência</h2>${bad.length
     ? `${bad.map(c => `<p class="ck ${c.level}">${esc(c.text)}</p>`).join('')}<p class="mu sm">${num(ok.length)} de ${num(list.length)} itens certos</p>`
-    : `<p class="ck ok">Plano conferido</p><p class="mu sm">${esc(ok.map(c => c.text).join(' · '))}</p>`}</section>`;
+    : `<p class="ck ok">Plano conferido</p><ul class="okl">${ok.map(c => `<li>${esc(c.text)}</li>`).join('')}</ul>`}</section>`;
 }
 
 /** U04 · lista de tiros que abre cada um, como na 2.5: régua (borda → pontos → borda), vizinhos e por onde entrar. */
 const ruler = steps => `<div class="ruler" aria-label="Distâncias ao longo do tiro">${steps.map(st => `<span class="rs"><b>${esc(String(st.de === 'borda' ? 'borda' : st.de))}</b><i>${num(st.m)} m</i></span>`).join('')}<span class="rs"><b>borda</b></span></div>`;
 function trackRows(rows, hiTrack) {
   return `<section class="card list"><h2 class="h">Tiros</h2>${rows.map(r => {
-    const d = r.d, head = `<span class="id">${esc(r.trackId)}</span><span class="x">${num(r.lengthM)} m <small>· ${r.n === 1 ? '1 ponto' : `${num(r.n)} pontos`}</small></span><span class="r">${r.medianGapM ? `a cada ${num(r.medianGapM)} m` : r.n ? '1 ponto' : 'sem ponto'}</span>`;
+    const d = r.d, head = `<span class="id">${esc(r.trackId)}</span><span class="x"><b>${num(r.lengthM)} m</b><small class="sub">${r.n === 1 ? '1 ponto' : `${num(r.n)} pontos`}</small></span><span class="r">${r.medianGapM ? `a cada ${num(r.medianGapM)} m` : r.n ? '1 ponto' : 'sem ponto'}</span>`;
     if (!d) return `<div class="li">${head}</div>`;
     const on = hiTrack === r.trackId;
     return `<details class="trk" data-k="trk:${esc(r.trackId)}"${on ? ' open' : ''}><summary class="li">${head}</summary><div class="trkb">
@@ -47,7 +47,7 @@ ${d.neighbors.length ? `<p class="mu sm">${d.neighbors.length > 1 ? 'Tiros vizin
   }).join('')}</section>`;
 }
 
-const tracksList = rows => `<section class="card list"><h2 class="h">Tiros</h2>${rows.map(r => `<div class="li"><span class="id">${esc(r.trackId)}</span><span class="x">${num(r.lengthM)} m <small>· ${r.n === 1 ? '1 ponto' : `${num(r.n)} pontos`}</small></span><span class="r">${r.medianGapM ? `a cada ${num(r.medianGapM)} m` : r.n ? '1 ponto' : 'sem ponto'}</span></div>`).join('')}</section>`;
+const tracksList = rows => `<section class="card list"><h2 class="h">Tiros</h2>${rows.map(r => `<div class="li"><span class="id">${esc(r.trackId)}</span><span class="x"><b>${num(r.lengthM)} m</b><small class="sub">${r.n === 1 ? '1 ponto' : `${num(r.n)} pontos`}</small></span><span class="r">${r.medianGapM ? `a cada ${num(r.medianGapM)} m` : r.n ? '1 ponto' : 'sem ponto'}</span></div>`).join('')}</section>`;
 
 function blockPlanoView({ f, sc, rows, block }) {
   return `<div class="map sm" data-map="small"></div><div class="scroll">${GRAB}

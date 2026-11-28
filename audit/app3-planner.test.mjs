@@ -75,6 +75,9 @@ test('Monitorar: estados da guia nos 51 lotes (sem GPS, chegada, a caminho, GPS 
     const mid = guideModel(route, sc, f, at((p1.x + p2.x) / 2, (p1.y + p2.y) / 2), now, {});
     assert.equal(mid.state, 'go', k); assert.match(mid.title, /Ponto 2/); assert.ok(Number.isFinite(mid.azimuth));
     assert.equal(guideModel(route, sc, f, at(p1.x, p1.y, 4, 60000), now, {}).state, 'stale', k);
+    // 5.3 · longe do tiro (1,5 km de lado): vai à entrada, o alvo é o 1º ponto e a contagem começa em 0
+    { const [ux, uy] = [p2.x - p1.x, p2.y - p1.y], L = Math.hypot(ux, uy), far = guideModel(route, sc, f, at((p1.x + p2.x) / 2 - uy / L * 1500, (p1.y + p2.y) / 2 + ux / L * 1500), now, {});
+      assert.match(far.title, /entrada/, k); assert.equal(far.next.seq, 1, k); assert.equal(far.progress.done, 0, k); }
     // 4.8 · N5 · 1ª leitura fraca (± 25 m) no meio do tiro: espera firmar (antes mandava voltar ao ponto 1); ± 15 m guia
     const meio = (acc, ss = {}) => guideModel(route, sc, f, at((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, acc), now, ss);
     assert.equal(meio(25).state, 'wait', k); assert.match(meio(25).title, /firmar/);

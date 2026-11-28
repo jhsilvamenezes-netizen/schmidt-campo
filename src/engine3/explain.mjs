@@ -12,9 +12,9 @@ export const regularityWord = cv => (cv == null ? 'sem intervalos' : cv < 0.05 ?
 export function explainScenario(sc, field) {
   const p = sc.params, steps = [], add = (etapa, lines) => steps.push({ etapa, texto: lines.filter(Boolean) });
   add('Lote e mínimo de pontos', [
-    `${field.code} tem ${two(field.areaOfficialHa)} ha (área publicada).`,
+    `${field.code} tem ${two(field.areaOfficialHa)} ha (área oficial).`,
     `Regra: 1 ponto a cada ${int(p.haPerPoint)} ha, arredondando para cima: ${two(field.areaOfficialHa)} ÷ ${int(p.haPerPoint)} = ${one(field.areaOfficialHa / p.haPerPoint)} → mínimo de ${sc.minPoints} pontos.`,
-    field.isSoy ? '' : 'Atenção: essa regra foi informada para soja; nesta cultura o mínimo é só uma referência.',
+    // 5.3 · a regra de ha por ponto vale para todas as culturas, sem aviso (regra do proprietário, 27/11/2026)
   ]);
   const inside = sc.tracksInside.length;
   const trackLines = p.trackMode === TRACK_MODE.CIRCULAR

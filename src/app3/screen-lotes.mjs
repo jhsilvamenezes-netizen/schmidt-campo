@@ -42,10 +42,18 @@ export function installLotes(app) {
     const P = ([x, y]) => `${(ox + (x - x0) * s).toFixed(1)} ${(oy + (y1 - y) * s).toFixed(1)}`;
     let polys = '', labels = '';
     for (const k of ks) {
-      const rings = shapeOf(k), on = k === ui.key, [cx, cy] = fields[k].centroidUTM;
+      const rings = shapeOf(k), on = k === ui.key;
       polys += `<path class="flot${on ? ' on' : ''}" data-pick="${esc(k)}" d="${rings.map(rg => `M${rg.map(P).join('L')}Z`).join('')}"/>`;
-      const [lx, ly] = P([cx, cy]).split(' ');
-      labels += `<text class="fcode${on ? ' on' : ''}" x="${lx}" y="${(+ly + 4).toFixed(1)}">${esc(fields[k].code)}</text>`;
+    }
+    // 5.3 · códigos fora do zoom (tamanho fixo na tela) e sem sobrepor: o lote em uso primeiro, depois os maiores; o
+    // código que não cabe nesta escala aparece ao aproximar (antes, RA8/RA9, P2/RB9 e RB8/P3 se encavalavam)
+    const boxes = [], order = ks.slice().sort((a, b) => (a === ui.key ? -1 : b === ui.key ? 1 : fields[b].areaOfficialHa - fields[a].areaOfficialHa));
+    for (const k of order) {
+      const on = k === ui.key, [lx, ly] = P(fields[k].centroidUTM).split(' ').map(Number), code = fields[k].code;
+      const sx = view.x + view.k * lx, sy = view.y + view.k * ly + 4, hw = code.length * 3.9 + 3, bx = [sx - hw, sy - 13, sx + hw, sy + 4];
+      if (!on && boxes.some(b => bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1])) continue;
+      boxes.push(bx);
+      labels += `<text class="fcode${on ? ' on' : ''}" x="${sx.toFixed(1)}" y="${sy.toFixed(1)}">${esc(code)}</text>`;
     }
     // escala: barra redonda (500 m, 1 km, 2 km…) de no máximo ~30% da largura
     const target = (W * 0.3) / s, len = [250, 500, 1000, 2000, 5000].filter(v => v <= target).pop() || 250, L = len * s;
@@ -53,7 +61,7 @@ export function installLotes(app) {
     let grid = '';
     for (let gx = Math.floor(x0 / len) * len; gx <= x1 + len; gx += len) { const X = P([gx, 0]).split(' ')[0]; grid += `M${X} ${(oy - len * s).toFixed(1)}V${(H - oy + len * s).toFixed(1)}`; }
     for (let gy = Math.floor(y0 / len) * len; gy <= y1 + len; gy += len) { const Y = P([0, gy]).split(' ')[1]; grid += `M${(ox - len * s).toFixed(1)} ${Y}H${(W - ox + len * s).toFixed(1)}`; }
-    el.innerHTML = `<svg class="map-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lotes da fazenda ${esc(farm)}"><g transform="translate(${view.x.toFixed(1)} ${view.y.toFixed(1)}) scale(${view.k.toFixed(3)})"><path class="mgrid" vector-effect="non-scaling-stroke" d="${grid}"/>${polys}${labels}</g>
+    el.innerHTML = `<svg class="map-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lotes da fazenda ${esc(farm)}"><g transform="translate(${view.x.toFixed(1)} ${view.y.toFixed(1)}) scale(${view.k.toFixed(3)})"><path class="mgrid" vector-effect="non-scaling-stroke" d="${grid}"/>${polys}</g>${labels}
 <g class="scale" transform="translate(14 ${Hv - 14})"><path d="M0 -6V0H${L.toFixed(1)}V-6"/><text x="0" y="-10">${num(len)} m</text></g><g class="north" transform="translate(${W - 18} 16)"><text x="0" y="8">N</text><path d="M0 14V30M-4 19L0 14L4 19"/></g></svg>`
       + (view !== ID ? '<button class="fit" data-act="farm-fit" aria-label="Enquadrar a fazenda">⤢</button>' : '');
     if (!el.dataset.g) {
@@ -69,11 +77,22 @@ export function installLotes(app) {
     ui.key = k; store.update({ fieldKey: k }); app.render();
   }
 
+  // 5.3 · miniatura do formato de cada lote (norte para cima), feita uma vez por lote: reconhece o lote de relance
+  const thumbs = new Map();
+  const thumb = k => {
+    if (thumbs.has(k)) return thumbs.get(k);
+    const rings = shapeOf(k), B = 34, pad = 3;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const ring of rings) for (const [x, y] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const s = (B - 2 * pad) / Math.max(x1 - x0, y1 - y0, 1), ox = (B - s * (x1 - x0)) / 2, oy = (B - s * (y1 - y0)) / 2;
+    const d = rings.map(rg => `M${rg.map(([x, y]) => `${(ox + (x - x0) * s).toFixed(1)} ${(oy + (y1 - y) * s).toFixed(1)}`).join('L')}Z`).join('');
+    const h = `<svg class="thumb" width="${B}" height="${B}" viewBox="0 0 ${B} ${B}" aria-hidden="true"><path d="${d}"/></svg>`;
+    thumbs.set(k, h);
+    return h;
+  };
   const rowHtml = k => {
-    const f = fields[k], r = ready.get(k), on = k === ui.key;
-    return `<button class="li lotrow${on ? ' on' : ''}" data-pick="${esc(k)}" aria-pressed="${on}"><span class="id">${esc(f.code)}</span><span class="x"><b>${num(f.areaOfficialHa, 1)} ha</b>`
-      + `<small class="sub">${r ? `${plural(r.pontos, 'ponto', 'pontos')} · ${plural(r.tiros, 'tiro', 'tiros')}${cult(k) ? ` · ${esc(cult(k).cultura)}` : ''}` : '<span class="sk">calculando…</span>'}</small></span>`
-      + '</button>';
+    const f = fields[k], r = ready.get(k);
+    return V.lotRow({ code: f.code, ha: f.areaOfficialHa, cult: cult(k), plan: r, on: k === ui.key, attr: `data-pick="${esc(k)}"` });
   };
   function totals(ks) {
     const ha = ks.reduce((a, k) => a + fields[k].areaOfficialHa, 0), done = ks.filter(k => ready.has(k));
@@ -91,9 +110,10 @@ export function installLotes(app) {
     if (cs) ready.set(ui.key, { key: ui.key, pontos: cs.samples.length, tiros: cs.selected.length, p95: cs.coverage.p95, alerts: cs.warnings.filter(w => w.level !== 'info').length });
     const fs = farms(), ks = farmKeys(farm), f = fields[ui.key], r = ready.get(ui.key);
     const seg = `<div class="seg${fs.length > 2 ? ' s3' : ''}" role="group" aria-label="Fazenda">${fs.map(x => `<button data-farm-pick="${esc(x)}" class="${x === farm ? 'on' : ''}" aria-pressed="${x === farm}">${esc(x)}</button>`).join('')}</div>`;
-    const sel = f.farm === farm ? `<section class="card hero"><div class="row-sb"><div><p class="eyebrow">Lote em uso</p><p class="big">${esc(f.code)} <span>· ${num(f.areaOfficialHa, 1)} ha</span></p>${cult(ui.key) ? `<p class="mu">${esc(cult(ui.key).cultura)} · ${esc(cult(ui.key).variedade)}</p>` : ''}</div>`
-      + '</div>'
-      + `<p class="mu">${r ? `${plural(r.pontos, 'ponto', 'pontos')} · ${plural(r.tiros, 'tiro', 'tiros')} · 95% do lote &lt; ${num(r.p95)} m` : '<span class="sk">Calculando o plano…</span>'}</p>`
+    const sel = f.farm === farm ? `<section class="card hero"><div class="row-sb"><div class="hid"><p class="eyebrow">Lote em uso</p><p class="big">${esc(f.code)} <span>· ${num(f.areaOfficialHa, 1)} ha</span></p>`
+      + `<p class="cv">${V.cultTag(cult(ui.key))}<span>${V.variety(cult(ui.key))}</span></p>${V.second(cult(ui.key))}</div>${thumb(ui.key)}</div>`
+      + (r ? `<div class="m3"><div class="m"><small>Pontos</small><b>${num(r.pontos)}</b></div><div class="m"><small>Tiros</small><b>${num(r.tiros)}</b></div>`
+        + `<button class="m" data-term="95% do lote"><small>95% do lote</small> <b>${num(r.p95)} m</b></button></div>` : '<p class="mu"><span class="sk">Calculando o plano…</span></p>')
       + '<div class="two"><button class="btn p" data-go="mapa">Abrir no mapa</button><button class="btn" data-go="plano">Plano</button></div></section>' : '';
     return `<div class="map sm farm" data-farm></div><div class="scroll">${V.GRAB}${sel}<section class="card"><h2 class="h">Fazenda ${esc(farm)}</h2>${seg}<div data-tot>${totals(ks)}</div></section>
 <section class="card list"><h2 class="h">Lotes</h2><div data-rows>${ks.map(rowHtml).join('')}</div></section></div>`;

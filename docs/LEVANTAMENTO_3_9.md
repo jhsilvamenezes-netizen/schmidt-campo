@@ -638,3 +638,35 @@ maior vazio 689 → 610 m, área fora do alcance 2,9 → 1,6 ha).
 **RA9 e RB9:** com tiros retos no rumo da planilha, os braços da meia-lua ficam fora do alcance qualquer que seja o
 número de pontos (RB9: 10,6–15,9 ha com 2 a 8 pontos). Limite do método linear nesses formatos; o alerta da Conferência
 está correto. Para melhorar de verdade, só com ponto fora do tiro (decisão do proprietário; fora do método atual).
+
+## 39. 5.3.0 · visual refinado, informações do lote organizadas e auditoria de todas as abas (28/11)
+**Pedido:** visual mais elaborado e organizado; lote, área e variedade organizados; o topo (fazenda/lote) melhor;
+auditar Monitorar e menu; publicar só depois de passar em todas as abas e funções.
+
+| Onde | Antes (medido) | 5.3.0 |
+|---|---|---|
+| Mapa: T1…Tn e medidas | Texto solto; "418 m entre pontos" encostava na borda da tela | Etiquetas arredondadas; a caixa ocupada inclui a margem, nada sai da tela |
+| Mapa: pontos | Aro preto grosso (Sol mantém) | Aro claro com sombra curta; número mais nítido |
+| Mapa da fazenda | Códigos encavalados (RA8/RA9, P2/RB9, RB8/P3) | Códigos fora do zoom, sem sobrepor: lote em uso primeiro, depois os maiores; os outros aparecem ao aproximar |
+| Área do lote | 4 formatos ("107", "107,5", "107,48", ausente em Todos) | 1 casa em todo lugar; Dados mostra a área oficial completa |
+| Linha do lote (Lotes e Todos os lotes) | Plano e cultura misturados ("6 pontos · 3 tiros · Soja"); sem variedade | Área + cultura (cor própria, nome escrito) + variedade e 2ª safra à esquerda; pontos e tiros à direita |
+| Cartão do lote em uso | Cultura e números do plano em linhas soltas | Cultura, variedade, 2ª safra; Pontos, Tiros e 95% do lote em quadros; formato do lote |
+| Todos os lotes | "Bananal" repetido e "ok" em toda linha | Separado por fazenda; aviso só quando existe |
+| Topo | "▾" em cima do nome da fazenda; "Rio de Janeirc" a 360 px; Sol e Mais com 27 px | Seta ao lado do código; fazenda inteira; marca em 2 linhas no celular; botões de 44 px |
+| Plano: tiros | "6 pontos" quebrava a 360 px; "▾" colado no número | Comprimento / pontos em 2 linhas; seta desenhada |
+| Plano: Conferência | Parágrafo corrido | Um item por linha com ✓ |
+| 360 px | "Entre pontos 338–636 m" sem margem; "Abrir no mapa" em 2 linhas no Sol | Colunas e margens ajustadas |
+
+**Correções de lógica e texto (achadas na auditoria):**
+- Guia longe do tiro: dizia "vá até a entrada", mas destacava o ponto 2 e contava "1/5" sem nenhum ponto feito. Agora o
+  alvo é o 1º ponto e a contagem começa em 0 (teste novo nos 51 lotes; reprova no código antigo).
+- "Como foi calculado" avisava que a regra de ha por ponto "foi informada para soja" e era "só referência" nas outras
+  culturas, contra a regra do proprietário (vale para todas, sem alerta). Aviso retirado; "área publicada" virou
+  "área oficial", como em Dados.
+
+**Varredura de funções (51 lotes, 360 px):** trocar lote pela busca, as 4 abas, + tiro e voltar ao recomendado, regras
+10/20 ha, Dados, Como foi calculado, Glossário, Todos os lotes, GPX e Sol. 0 erro de JavaScript, 0 texto cortado, 0
+elemento fora da tela (fora a faixa de tiros do Monitorar, que rola de lado de propósito). Guia com GPS simulado (longe,
+na linha, chegou) em claro, escuro e Sol; 1440 px conferido.
+
+**CSS:** passou do teto (51,5 KB); regras mortas do "▾" removidas e comentários antigos enxugados: 49,7 KB.

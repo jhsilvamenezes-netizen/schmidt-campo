@@ -1,7 +1,4 @@
-/* ===== 4.0-b · componentes do design 4.0 (só com <html data-design="4">; sem a chave, nada aqui vale) =====
-   Base: tokens OKLCH (src/app3/tokens4.mjs). Princípios: superfícies tonais em vez de bordas; elevação com sombra
-   tingida de verde; números grandes com algarismos de largura fixa; formas em pílula para o que se toca; área de
-   toque ≥ 48 px; o Sol continua por cima (tokens e bordas do Sol vencem). */
+/* 4.0-b · componentes do design 4.0 (só com <html data-design="4">) */
 [data-design="4"] body{font-feature-settings:"tnum" 1,"cv11" 1,"ss01" 1;letter-spacing:-.008em}
 [data-design="4"]{--r-sm:12px;--r-md:16px;--r-lg:22px;--r-xl:28px;
   --e1:0 1px 2px color-mix(in srgb,var(--hd) 10%,transparent);
@@ -99,8 +96,7 @@
 /* 4.0-f · resumo do Mapa com a mesma altura do visual anterior: o mapa não perde área (botão segue com 56 px) */
 [data-design="4"] #view>.sheet{padding-top:8px}
 [data-design="4"] #view>.sheet .big{font-size:28px}
-/* 4.0-f · medidas do Plano cabem inteiras em 360 px e no Sol (antes cortavam com reticências): menos margem interna,
-   número que acompanha a largura da tela e rótulo que pode quebrar linha (continua com 13 px) */
+/* 4.0-f · medidas do Plano inteiras em 360 px e no Sol */
 [data-design="4"] .m{padding:12px 8px}
 [data-design="4"] .m small{white-space:normal;line-height:1.2}
 [data-design="4"] .m b{font-size:min(18px,4.6vw)}
@@ -111,9 +107,7 @@
 @keyframes lotin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 [data-design="4"] .map-svg.lotin{animation:lotin .22s ease-out;transform-origin:50% 45%}
 @media (prefers-reduced-motion:reduce){[data-design="4"] .map-svg.lotin{animation:none}}
-/* 5.1 · tipografia única (revisão de 27/11): tamanhos 13 · 14 · 16 · 18 · 22 · 30 px (o número grande cresce até 36 px em
-   tela larga); pesos 400 · 600 · 700 (800 só na marca); espaçamento: títulos de seção .1em, números grandes −.02em, o
-   resto o do corpo. O mesmo número de destaque tem o mesmo tamanho em todas as abas. */
+/* 5.1 · tipografia única: 13·14·16·18·22·30 px; pesos 400·600·700 (800 na marca); detalhes no LEVANTAMENTO §36 */
 [data-design="4"] :is(.eyebrow,.h,.lpanel .lh){letter-spacing:.1em}
 [data-design="4"] .big{font-weight:700;letter-spacing:-.02em}
 [data-design="4"] .big span{font-weight:400}
@@ -129,3 +123,57 @@
 [data-design="4"] :is(.li .id,nav button){letter-spacing:normal}
 [data-design="4"] .big.md{font-size:22px}
 [data-design="4"] .navpill b{font-weight:700}
+/* 5.3 · mapa: ponto com aro claro; tiro e medidas em etiquetas (Sol: contraste máximo) */
+[data-design="4"]:not(.sun) .map-svg .pt circle{stroke:#fffdf5;stroke-width:2.25;filter:drop-shadow(0 0 .6px #0b2f23b3) drop-shadow(0 1.5px 2px #0b2f2347)}
+[data-design="4"]:not(.sun) .map-svg .pt text{font-weight:700;fill:#1c1606}
+[data-design="4"] .map-svg .lot{stroke-width:2}
+[data-design="4"] .map-svg .pill rect{fill:var(--sf);stroke:color-mix(in srgb,var(--fl) 28%,transparent);stroke-width:1;filter:drop-shadow(0 1px 1.5px #0b2f2329)}
+[data-design="4"] .map-svg .pill text{stroke:none}
+[data-design="4"] .map-svg .pill.tid text{fill:var(--br);font-weight:700}
+[data-design="4"] .map-svg .pill.med text{fill:var(--ink)}
+:root.sun .map-svg .pill rect{fill:#fff;stroke:#000;stroke-width:1.5;filter:none}
+/* 5.3 · identidade do lote: cultura com cor e nome, variedade, plano à direita */
+.ct{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font:600 13px var(--f);white-space:nowrap;border:1px solid transparent}
+.ct.soja{background:var(--br2);color:var(--br)}
+.ct.milho{background:color-mix(in srgb,var(--gold) 20%,var(--sf));color:color-mix(in srgb,var(--gold) 55%,var(--ink))}
+.ct.algodao{background:var(--sf2);color:var(--ink);border-color:var(--ln)}
+.ct.nd{background:transparent;color:var(--mu);border-color:var(--ln);border-style:dashed}
+:root.sun .ct{background:#fff;color:#000;border:1.5px solid #000}
+.li .l1{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.li .l1 b{font:600 14px var(--f);font-variant-numeric:tabular-nums}
+.li .x .sub{margin-top:3px}
+.ss{display:block;margin-top:2px;color:var(--mu);font-size:13px}.hero .ss{margin-top:6px}
+.li .pl{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;font-variant-numeric:tabular-nums}
+.li .pl b{font:600 14px var(--f);color:var(--ink)}.li .pl small{font-size:13px;color:var(--mu)}
+.hero .hid{min-width:0}
+.hero .cv{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:6px;color:var(--mu)}
+.hero .m3{margin:14px 0 4px}
+.hero .thumb{flex:none;width:56px;height:56px;align-self:flex-start}
+.hero .thumb path{fill:color-mix(in srgb,var(--ptf) 55%,transparent);stroke:var(--br);stroke-width:1.75;stroke-linejoin:round}
+:root.sun .hero .thumb path{fill:#fff;stroke:#000}
+/* 5.3 · topo: seta ao lado do código, fazenda inteira, marca em 2 linhas no celular, botões de 44 px */
+header .ib{flex:none}
+[data-design="4"] .lot{padding:4px 14px 4px 14px;min-width:0;max-width:none;flex:none;gap:1px}
+.lot .l1{display:flex;align-items:center;gap:6px}
+.lot .chev{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.lot small{color:#ffffffd9}
+.logo .wm>span{display:inline}
+@media (max-width:480px){
+  .logo{gap:8px;flex:none}
+  .logo .wm{display:flex;flex-direction:column;font-size:13px;line-height:1.12;letter-spacing:.14em}
+  .logo .wm>span{display:block}
+  .logo .wm>span+span{letter-spacing:.4em}
+}
+@media (max-width:374px){.logo .wm{font-size:11px;letter-spacing:.14em}.logo .wm>span+span{letter-spacing:.38em}}
+/* 5.3 · Conferência em lista; seta dos tiros desenhada */
+.okl{list-style:none;margin:8px 0 0;padding:0 0 0 34px;display:grid;gap:6px}
+.okl li{position:relative;font-size:13px;color:var(--mu);line-height:1.35}
+.okl li:before{content:"";position:absolute;left:-20px;top:3px;width:4px;height:8px;border:solid var(--ok);border-width:0 2px 2px 0;transform:rotate(45deg)}
+:root.sun .okl li{color:#000}:root.sun .okl li:before{border-color:#000}
+.trk>summary .r:after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 10px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+.trk[open]>summary .r:after{transform:rotate(-135deg);margin-bottom:0}
+.ex>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:32px}.ex>summary::-webkit-details-marker{display:none}
+.ex>summary:after{content:"";width:6px;height:6px;margin-right:4px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}.ex[open]>summary:after{transform:rotate(-135deg)}
+/* 5.3 · 360 px: botões e medidas sem quebrar */
+.two .btn{padding:0 10px}
+@media (max-width:374px){[data-design="4"] .m3{grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1fr)}[data-design="4"] .m{padding:12px 6px}:root.sun[data-design="4"] .m{padding:12px 4px}}

@@ -1,6 +1,6 @@
 // 3.0 · telas em HTML (sem estilo inline: CSP). Recebem dados prontos do planner; não calculam nada.
 // 3.24 · aqui ficam só as peças comuns (ícones, medidas, selos, folha); cada aba tem o seu arquivo views-*.mjs.
-import { esc } from './format.mjs';
+import { esc, num, plural } from './format.mjs';
 
 export const ICONS = {
   mapa: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
@@ -25,3 +25,20 @@ export const sw = (act, label, on, hint = '') => `<button class="lrow" data-act=
 export const sheet = (title, body) => `<div class="ov" data-close><section class="sheet menu" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div><div class="row-sb"><h2 class="big md">${esc(title)}</h2><button class="close" data-close aria-label="Fechar">×</button></div>${body}</section></div>`;
 
 export const menuBody = items => items.map(([id, label]) => `<button class="lnk" data-open="${id}">${esc(label)}</button>`).join('');
+
+// 5.3 · identidade do lote, igual em todo lugar: área (1 casa), cultura (etiqueta com cor própria) e variedade, com a
+// 2ª safra quando houver. O plano (pontos e tiros) fica numa coluna à direita, separado do que é do lote.
+const CULT = { Soja: 'soja', Milho: 'milho', 'Algodão': 'algodao' };
+export const cultTag = c => `<span class="ct ${CULT[c?.cultura] || 'nd'}">${esc(c?.cultura || 'a confirmar')}</span>`;
+export const variety = c => esc(c?.variedade || 'Variedade a confirmar');
+/** 2ª safra: completa no cartão do lote e em Dados; na lista, só a cultura (cabe numa linha a 360 px). */
+export const second = (c, short = false) => {
+  if (!c?.segundaSafra) return '';
+  const first = c.segundaSafra.split(' ')[0], t = short && CULT[first] ? first : c.segundaSafra;
+  return `<span class="ss">2ª safra: ${esc(t)}</span>`;
+};
+/** Linha de lote: código, área + cultura, variedade, e pontos/tiros à direita (ou "calculando"). */
+export const lotRow = ({ code, ha, cult, plan, alerts = 0, on = false, attr }) => `<button class="li lotrow${on ? ' on' : ''}" ${attr} aria-pressed="${on}">`
+  + `<span class="id">${esc(code)}</span><span class="x"><span class="l1"><b>${num(ha, 1)} ha</b>${cultTag(cult)}${alerts ? `<span class="chip alerta">${alerts === 1 ? '1 aviso' : `${alerts} avisos`}</span>` : ''}</span>`
+  + `<small class="sub">${variety(cult)}${second(cult, true)}</small></span>`
+  + `<span class="pl">${plan ? `<b>${plural(plan.pontos, 'ponto', 'pontos')}</b><small>${plural(plan.tiros, 'tiro', 'tiros')}</small>` : '<small class="sk">calculando…</small>'}</span></button>`;

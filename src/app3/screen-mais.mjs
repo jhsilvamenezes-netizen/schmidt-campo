@@ -15,7 +15,7 @@ export function installMais(app) {
   const { fields, keys, ui, store, storage, culturas } = app;
   const recents = () => { try { return JSON.parse(storage.getItem(RECENT_KEY) || '[]').filter(k => fields[k]); } catch { return []; } };
   const pushRecent = k => { try { storage.setItem(RECENT_KEY, JSON.stringify([k, ...recents().filter(x => x !== k)].slice(0, 4))); } catch { /* sem armazenamento: só não lembra */ } };
-  const lotButton = k => `<button class="lotb${k === ui.key ? ' on' : ''}" data-lot="${esc(k)}">${esc(fields[k].code)}<small>${num(fields[k].areaOfficialHa)} ha</small></button>`;
+  const lotButton = k => `<button class="lotb${k === ui.key ? ' on' : ''}" data-lot="${esc(k)}">${esc(fields[k].code)}<small>${num(fields[k].areaOfficialHa, 1)} ha</small></button>`;
   function lotList(q = '') {
     const norm = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), nq = norm(q.trim());
     const hit = keys.filter(k => !nq || norm(`${fields[k].code} ${fields[k].farm}`).includes(nq));
@@ -36,9 +36,9 @@ export function installMais(app) {
       let row;
       // 4.2 · plano recomendado sem ajuste: a linha já vem pronta no arquivo (mesmos números, conferidos no teste)
       const pre = !st.paramsByField?.[k] && !edits ? app.recNow(f, {}, k)?.linha : null;
-      if (pre) row = { key: k, code: f.code, farm: f.farm, cultura: culturas?.[k]?.cultura, ...pre };
-      else try { const sc = P.planInUse(f, params, edits); row = { key: k, code: f.code, farm: f.farm, cultura: culturas?.[k]?.cultura, pontos: sc.samples.length, tiros: sc.selected.length, p95: sc.coverage.p95, alerts: sc.warnings.filter(w => w.level !== 'info').length }; }
-      catch { row = { key: k, code: f.code, farm: f.farm, cultura: culturas?.[k]?.cultura, pontos: 0, tiros: 0, p95: null, alerts: 1 }; }
+      if (pre) row = { key: k, code: f.code, farm: f.farm, ha: f.areaOfficialHa, cult: culturas?.[k], cultura: culturas?.[k]?.cultura, ...pre };
+      else try { const sc = P.planInUse(f, params, edits); row = { key: k, code: f.code, farm: f.farm, ha: f.areaOfficialHa, cult: culturas?.[k], cultura: culturas?.[k]?.cultura, pontos: sc.samples.length, tiros: sc.selected.length, p95: sc.coverage.p95, alerts: sc.warnings.filter(w => w.level !== 'info').length }; }
+      catch { row = { key: k, code: f.code, farm: f.farm, ha: f.areaOfficialHa, cult: culturas?.[k], cultura: culturas?.[k]?.cultura, pontos: 0, tiros: 0, p95: null, alerts: 1 }; }
       rowCache.set(id, row);
     }
     return rowCache.get(id);

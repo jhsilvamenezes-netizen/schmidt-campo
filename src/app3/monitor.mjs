@@ -192,9 +192,11 @@ function guideModelCore(route, sc, field, pos, now, session, opts = {}) {
     const dx = start[0] - pos.x, dy = start[1] - pos.y, az = azimuth(dx, dy);
     return { state: 'go', goM: Math.hypot(dx, dy), title: `Primeiro: vá até a entrada do ${route.trackId}`, big: `${num(Math.hypot(dx, dy))} m`, dir: `para o ${cardinal(az)}`, azimuth: az, to: [start[0], start[1]], warn, next: route.points[0] ?? n };
   }
+  // 5.3 · indo para a entrada, o alvo é o 1º ponto do tiro (antes ficava o ponto mais perto na projeção, ex.: o 2, e a
+  // contagem mostrava "1/5" sem nenhum ponto feito)
   if (start && Number.isFinite(g.lateralM) && g.lateralM > farM && !g.arrived) {
     const dx = start[0] - pos.x, dy = start[1] - pos.y, az = azimuth(dx, dy);
-    return { state: 'go', goM: Math.hypot(dx, dy), title: `Primeiro: vá até a entrada do ${route.trackId}`, big: `${num(Math.hypot(dx, dy))} m`, dir: `para o ${cardinal(az)}`, azimuth: az, to: [start[0], start[1]], warn, next: n };
+    return { state: 'go', goM: Math.hypot(dx, dy), title: `Primeiro: vá até a entrada do ${route.trackId}`, big: `${num(Math.hypot(dx, dy))} m`, dir: `para o ${cardinal(az)}`, azimuth: az, to: [start[0], start[1]], warn, next: route.points[0] ?? n };
   }
   const entry = g.alvo?.tipo === 'entrada';
   // Indo para a entrada do tiro, "fora da linha" não ajuda (ainda não se está nela): só a seta até a entrada.
