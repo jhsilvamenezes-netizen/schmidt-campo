@@ -96,8 +96,7 @@
 /* 4.0-f · resumo do Mapa com a mesma altura do visual anterior: o mapa não perde área (botão segue com 56 px) */
 [data-design="4"] #view>.sheet{padding-top:8px}
 [data-design="4"] #view>.sheet .big{font-size:28px}
-/* 4.0-f · medidas do Plano cabem inteiras em 360 px e no Sol (antes cortavam com reticências): menos margem interna,
-   número que acompanha a largura da tela e rótulo que pode quebrar linha (continua com 13 px) */
+/* 4.0-f · medidas do Plano inteiras em 360 px e no Sol */
 [data-design="4"] .m{padding:12px 8px}
 [data-design="4"] .m small{white-space:normal;line-height:1.2}
 [data-design="4"] .m b{font-size:min(18px,4.6vw)}
@@ -108,9 +107,7 @@
 @keyframes lotin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 [data-design="4"] .map-svg.lotin{animation:lotin .22s ease-out;transform-origin:50% 45%}
 @media (prefers-reduced-motion:reduce){[data-design="4"] .map-svg.lotin{animation:none}}
-/* 5.1 · tipografia única (revisão de 27/11): tamanhos 13 · 14 · 16 · 18 · 22 · 30 px (o número grande cresce até 36 px em
-   tela larga); pesos 400 · 600 · 700 (800 só na marca); espaçamento: títulos de seção .1em, números grandes −.02em, o
-   resto o do corpo. O mesmo número de destaque tem o mesmo tamanho em todas as abas. */
+/* 5.1 · tipografia única: 13·14·16·18·22·30 px; pesos 400·600·700 (800 na marca); detalhes no LEVANTAMENTO §36 */
 [data-design="4"] :is(.eyebrow,.h,.lpanel .lh){letter-spacing:.1em}
 [data-design="4"] .big{font-weight:700;letter-spacing:-.02em}
 [data-design="4"] .big span{font-weight:400}
@@ -175,3 +172,8 @@ header .ib{flex:none}
 :root.sun .okl li{color:#000}:root.sun .okl li:before{border-color:#000}
 .trk>summary .r:after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 10px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
 .trk[open]>summary .r:after{transform:rotate(-135deg);margin-bottom:0}
+.ex>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:32px}.ex>summary::-webkit-details-marker{display:none}
+.ex>summary:after{content:"";width:6px;height:6px;margin-right:4px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}.ex[open]>summary:after{transform:rotate(-135deg)}
+/* 5.3 · 360 px: botões e medidas sem quebrar */
+.two .btn{padding:0 10px}
+@media (max-width:374px){[data-design="4"] .m3{grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1fr)}[data-design="4"] .m{padding:12px 6px}:root.sun[data-design="4"] .m{padding:12px 4px}}

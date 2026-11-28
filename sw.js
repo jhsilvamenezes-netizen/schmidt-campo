@@ -1,6 +1,6 @@
 // Atualização controlada: esta versão espera as abas da anterior fecharem.
-const CACHE = 'schmidt-3-3695afe846';
-const INDEX_SHA256 = '3695afe84656946cad545e2be4a678bb2f3252bc8123100bc75bc04a62064c48';
+const CACHE = 'schmidt-3-14f1d2d152';
+const INDEX_SHA256 = '14f1d2d1522ebae6364648f3f92b7a30dd80af2865d2afa7f1720e962d4aee8c';
 const ARQUIVOS = ['./','index.html','motor.js','app.webmanifest','marca.svg','marca-192.png','marca-512.png','marca-180.png','marca-logo.png','inter.woff2'];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{

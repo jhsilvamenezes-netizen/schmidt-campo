@@ -2529,7 +2529,7 @@ const CATALOG = Object.freeze({
   trackCount: { label: 'Quantidade de tiros', unit: 'tiros', min: 1, max: 60, step: 1, integer: true, nivel: 'basico', ajuda: 'Divide a largura do lote em faixas iguais, um tiro no meio de cada faixa.', calibrado: true, fonte: OPERACIONAL },
   selectionMode: { label: 'Tiros que recebem pontos', nivel: 'basico', options: Object.values(SELECTION_MODE), ajuda: 'Todos os tiros, um por pessoa (espalhados pelo lote) ou escolhidos à mão.', calibrado: true, fonte: OPERACIONAL },
   selectionCount: { label: 'Pessoas / tiros', unit: 'pessoas', min: 1, max: 60, step: 1, integer: true, nivel: 'basico', ajuda: 'Cada pessoa caminha um tiro.', calibrado: true, fonte: OPERACIONAL },
-  haPerPoint: { label: 'Hectares por ponto', unit: 'ha', min: 1, max: 1000, step: 1, nivel: 'basico', ajuda: 'Regra da soja: 1 ponto a cada 20 ha, arredondando para cima. Outras culturas: exploratório.', calibrado: true, fonte: 'regra operacional informada para soja' },
+  haPerPoint: { label: 'Hectares por ponto', unit: 'ha', min: 1, max: 1000, step: 1, nivel: 'basico', ajuda: 'Regra: 1 ponto a cada N ha, arredondando para cima; vale para todas as culturas.', calibrado: true, fonte: 'regra operacional do proprietário (todas as culturas, 27/11/2026)' },
   pointMode: { label: 'Como repartir os pontos', nivel: 'basico', options: Object.values(POINT_MODE), ajuda: 'Proporcional ao tamanho de cada tiro, o mesmo número por pessoa, ou pela distância desejada entre pontos.', calibrado: true, fonte: OPERACIONAL },
   totalPoints: { label: 'Total de pontos', unit: 'pontos', nivel: 'basico', ajuda: 'Vazio = mínimo da regra. Pode aumentar para dividir igual entre monitores; nunca é reduzido sozinho.', calibrado: true, fonte: OPERACIONAL, validadoNa: 'alocação' },
   pointsPerTrack: { label: 'Pontos por tiro', unit: 'pontos', min: 1, max: 100, step: 1, integer: true, nivel: 'basico', ajuda: 'Mesmo número de pontos em cada tiro. Tiros mais longos ficam com pontos mais espaçados.', calibrado: true, fonte: OPERACIONAL },
@@ -2655,9 +2655,9 @@ const regularityWord = cv => (cv == null ? 'sem intervalos' : cv < 0.05 ? 'muito
 function explainScenario(sc, field) {
   const p = sc.params, steps = [], add = (etapa, lines) => steps.push({ etapa, texto: lines.filter(Boolean) });
   add('Lote e mínimo de pontos', [
-    `${field.code} tem ${two(field.areaOfficialHa)} ha (área publicada).`,
+    `${field.code} tem ${two(field.areaOfficialHa)} ha (área oficial).`,
     `Regra: 1 ponto a cada ${int(p.haPerPoint)} ha, arredondando para cima: ${two(field.areaOfficialHa)} ÷ ${int(p.haPerPoint)} = ${one(field.areaOfficialHa / p.haPerPoint)} → mínimo de ${sc.minPoints} pontos.`,
-    field.isSoy ? '' : 'Atenção: essa regra foi informada para soja; nesta cultura o mínimo é só uma referência.',
+    // 5.3 · a regra de ha por ponto vale para todas as culturas, sem aviso (regra do proprietário, 27/11/2026)
   ]);
   const inside = sc.tracksInside.length;
   const trackLines = p.trackMode === TRACK_MODE.CIRCULAR
@@ -3426,7 +3426,7 @@ const { num, range, km, plural } = __m_app3_format;
 // 3.0 · aplicação: monta o plano de um lote com o motor 2, a recomendação, a conferência, a equipe e a área
 // descoberta. Sem DOM: testável no Node com os 51 lotes.
 
-const ENGINE_LABEL = '5.2.0';
+const ENGINE_LABEL = '5.3.0';
 const deps = { assertParams, buildWarnings: (f, sc) => buildWarnings(f, sc, assessField), optimizeDistribution, engineVersion: ENGINE_LABEL };
 const metrics = (f, sc) => withMetrics(f, sc, deps.buildWarnings);
 /** @type {any} */ (deps).metrics = metrics;
