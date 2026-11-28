@@ -1,9 +1,4 @@
-/* 3.11 · SCHMIDT Campo — sistema visual único (substitui as camadas 3.0–3.10).
-   Tipografia 12/14/16/20/28/40 px, pesos 400/600/700; grade de 4 px; cantos 8/12/16/20/24.
-   Paleta "Mata e Ouro": verde-floresta da marca para ação e números, ouro só como assinatura (marcas, pontos,
-   progresso), pedra clara no fundo e branco nas superfícies. Escuro: verde quase preto, sem preto puro.
-   Estrutura: folha arredondada que sobe sobre o mapa (--under), menu de baixo flutuante, títulos de seção pequenos
-   em versalete com ponto dourado, números grandes em verde. Sol: alto contraste, bordas pretas, sem sombras. */
+/* 3.11 · sistema visual único; tipografia e tamanhos atuais: ver styles-4.css (5.1) */
 /* 3.15 · fonte Inter embutida (variável 100–900, latino + setas, ≥ ≤, ✓, ⌃ ⌄ desde a 3.19; licença SIL OFL em docs/LICENCA_FONTE_INTER.txt): a mesma letra em todo celular, sem internet */
 @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(inter.woff2) format("woff2")}
 :root{--f:"Inter","SF Pro Text","Segoe UI Variable","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;--bg:#f5f2eb;--sf:#ffffff;--sf2:#f7f5ef;--ink:#13201a;--mu:#56625a;--ln:#e2dccf;--br:#0a5c3a;--br2:#e3efe6;--on-br:#ffffff;--act:#0a5c3a;--on-act:#ffffff;--gold:#c48a12;
@@ -37,7 +32,6 @@ header{height:58px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8
 .lot:active{background:#ffffff24}
 .lot>span{display:block}
 .lot small{font:400 12px/1.2 var(--f);letter-spacing:0;color:#ffffffc2;overflow:hidden;text-overflow:ellipsis}
-.lot small[aria-hidden]{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
 .ib{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--hd-ink);transition:background .15s}.ib:active{background:#ffffff1f}
 
 /* ===== conteúdo ===== */
@@ -127,7 +121,6 @@ button.lsum:after{content:"?";position:absolute;top:8px;right:8px;width:16px;hei
 .li .r{font:600 14px var(--f);white-space:nowrap}
 .lotrow{width:100%;text-align:left}.lotrow.on .id{background:var(--act);color:var(--on-act)}
 .trk>summary,.fold>summary{list-style:none;cursor:pointer}.trk>summary::-webkit-details-marker,.fold>summary::-webkit-details-marker{display:none}
-.trk>summary .r:after{content:" ▾";color:var(--mu)}.trk[open]>summary .r:after{content:" ▴"}
 .trk[open]>summary .id{background:var(--act);color:var(--on-act)}
 .trkb{display:flex;flex-direction:column;gap:8px;padding:4px 0 12px 50px}
 .sumc{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
@@ -300,11 +293,7 @@ main.tab-in>*:not(.map){animation:entra 180ms cubic-bezier(.2,.7,.2,1)}
 
 /* ===== impressão (fichas de campo) ===== */
 
-/* 3.26 · satélite: um "tema" próprio por tokens (as mesmas peças do mapa, cores para foto): fundo verde-escuro da marca
-   além da imagem, véu escuro leve sobre a foto, lote em branco, tiros em verde-claro (mata), medidas de ponto em
-   dourado (ouro), textos brancos com contorno escuro. Pontos continuam os mesmos (dourado com número escuro).
-   Calibrado em 7 fotos reais (pior caso = 5% dos pixels mais claros): véu 34% → branco 4,8:1, tiros 3,6:1, medidas
-   de ponto 3,4:1, alerta 3,1:1, erro (coral claro #ffb3a6, com sombra) acima de 3:1 em 90% dos pixels. */
+/* 3.26 · satélite: mesmas peças do mapa, cores para foto; calibrado em 7 fotos reais (véu 34%: branco 4,8:1, tiros 3,6:1, medidas 3,4:1) */
 .map.sat{background:#0f2119}
 .map-svg.sat-on{--ink:#ffffff;--mu:#e3ece6;--fd:#0b2018;--fl:#ffffff;--tr:#9ff0c0;--pt:#ffd36b;--ptr:#0b2018;--er:#ffb3a6;--al:#ffc56b}
 .map-svg .sat{pointer-events:none;filter:saturate(.82) contrast(1.06)}
