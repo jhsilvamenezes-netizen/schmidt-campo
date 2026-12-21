@@ -1,0 +1,22 @@
+name: aplicar-doc-531
+on:
+  push:
+    branches: [claude/5-3-1-auditoria]
+permissions:
+  contents: write
+jobs:
+  aplicar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aplicar documentacao e teste do Recentes
+        run: |
+          set -e
+          base64 -d .doc531.b64 > .doc531.patch
+          git apply --whitespace=nowarn .doc531.patch
+          git rm -q .doc531.b64 .github/workflows/aplicar-doc-531.yml
+          git config user.name jhsilvamenezes-netizen
+          git config user.email jhsilvamenezes-netizen@users.noreply.github.com
+          git add -A
+          git commit -m "5.3.1: documentação da versão e teste do Recentes pela aba Lotes"
+          git push origin HEAD:claude/5-3-1-auditoria
