@@ -1,0 +1,61 @@
+diff --git a/audit/app3-browser.mjs b/audit/app3-browser.mjs
+index d1cb45b..0ede4f6 100644
+--- a/audit/app3-browser.mjs
++++ b/audit/app3-browser.mjs
+@@ -148,6 +148,7 @@ try {
+     assert.equal(n1 + await p.locator('.lotrow').count(), 51, `lotes por fazenda (${fazenda})`);
+     const outro = await p.locator('.lotrow').first().getAttribute('data-pick');
+     await p.locator('.lotrow').first().click(); await p.waitForSelector('.hero'); assert.equal(await p.textContent('#lot-name'), outro.split('|')[1]);
++    await p.click('button.lot'); await p.waitForSelector('.sheet'); { const st = await p.textContent('.sheet'); assert.ok(/Recentes/.test(st) && st.includes(outro.split('|')[1]), 'lote escolhido pela aba Lotes entra em Recentes'); } await p.keyboard.press('Escape');
+     await p.click('.hero [data-go="mapa"]'); await p.waitForSelector('[data-map="full"] .pt');
+     await p.click('button.lot'); await p.click('[data-lot="Bananal|BD3"]');
+     assert.deepStrictEqual(errors, []);
+diff --git a/docs/LEVANTAMENTO_3_9.md b/docs/LEVANTAMENTO_3_9.md
+index 8e4de44..092b2fc 100644
+--- a/docs/LEVANTAMENTO_3_9.md
++++ b/docs/LEVANTAMENTO_3_9.md
+@@ -670,3 +670,15 @@ elemento fora da tela (fora a faixa de tiros do Monitorar, que rola de lado de p
+ na linha, chegou) em claro, escuro e Sol; 1440 px conferido.
+ 
+ **CSS:** passou do teto (51,5 KB); regras mortas do "▾" removidas e comentários antigos enxugados: 49,7 KB.
++
++## 40. 5.3.1 · correções da auditoria independente (21/12)
++
++| Onde | Antes (medido) | 5.3.1 |
++|---|---|---|
++| Alvo de toque: "Roteiro sem GPS" e explicações (`.ex>summary`) | 32 px (a regra da 4.0 sobrepunha o mínimo de 44 px) | 44 px |
++| Janela aberta (lote, glossário, dados, cálculo...) | ao fechar, o foco ficava sem destino; Tab podia sair da janela | o foco volta ao botão que abriu e o Tab fica dentro da janela |
++| Recentes na escolha de lote | só o lote escolhido na busca do menu entrava em Recentes | qualquer troca de lote (inclusive pela aba Lotes) alimenta os 4 recentes |
++| Guarda dos dados | sem teste próprio | `audit/dados.test.mjs` no CI: chave e obrigatórios dos 51 lotes, contorno válido, área do desenho = KML (≤ 0,2%), lat/lon = centroide UTM (≤ 1 m), sem geometria repetida, cultura e variedade nos 51 |
++| Acessibilidade no CI | axe rodava ao final de `app3-browser`; tamanho dos alvos não era conferido | `app3-a11y-browser` confere também alvos ≥ 44 px nas 4 abas a 360 px e o foco das janelas |
++
++Referências visuais (`audit/visual`) regravadas com o Chromium 141 (Playwright 1.56.1); as 16 telas continuam com CLS 0.
+diff --git a/docs/PAINEL.md b/docs/PAINEL.md
+index a0efcd9..1349df5 100644
+--- a/docs/PAINEL.md
++++ b/docs/PAINEL.md
+@@ -1,10 +1,10 @@
+ # Painel do SCHMIDT Campo
+ 
+ Página única de entrada, para ler em 1 minuto. Atualizar a cada versão publicada.
+-Atualizado em 28/11/2026.
++Atualizado em 21/12/2026.
+ 
+ ## Estado
+-- **No ar:** 5.3.0 (https://jhsilvamenezes-netizen.github.io/schmidt-campo/). Os hashes de `index.html`,
++- **No ar:** 5.3.1 (https://jhsilvamenezes-netizen.github.io/schmidt-campo/). Os hashes de `index.html`,
+   `motor.js` e `sw.js` batem com `VERSAO.json`.
+ - **Design:** 4.0 é o único (o visual anterior saiu na 4.2.0).
+ - **Transição completa (código, lógica, testes, CI, respostas):** `docs/TRANSICAO.md`.
+diff --git a/docs/TRANSICAO.md b/docs/TRANSICAO.md
+index af21b55..7be2cb9 100644
+--- a/docs/TRANSICAO.md
++++ b/docs/TRANSICAO.md
+@@ -1,6 +1,6 @@
+ # Transição: SCHMIDT Campo de ponta a ponta
+ 
+-Para quem vai assumir ou ajudar no projeto (pessoa ou outra IA). Atualizado em 28/11/2026, versão 5.3.0.
++Para quem vai assumir ou ajudar no projeto (pessoa ou outra IA). Atualizado em 21/12/2026, versão 5.3.1.
+ 
+ Ordem de leitura:
+ 1. `docs/PAINEL.md`: estado e regras do proprietário.

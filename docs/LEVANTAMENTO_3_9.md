@@ -670,3 +670,15 @@ elemento fora da tela (fora a faixa de tiros do Monitorar, que rola de lado de p
 na linha, chegou) em claro, escuro e Sol; 1440 px conferido.
 
 **CSS:** passou do teto (51,5 KB); regras mortas do "▾" removidas e comentários antigos enxugados: 49,7 KB.
+
+## 40. 5.3.1 · correções da auditoria independente (21/12)
+
+| Onde | Antes (medido) | 5.3.1 |
+|---|---|---|
+| Alvo de toque: "Roteiro sem GPS" e explicações (`.ex>summary`) | 32 px (a regra da 4.0 sobrepunha o mínimo de 44 px) | 44 px |
+| Janela aberta (lote, glossário, dados, cálculo...) | ao fechar, o foco ficava sem destino; Tab podia sair da janela | o foco volta ao botão que abriu e o Tab fica dentro da janela |
+| Recentes na escolha de lote | só o lote escolhido na busca do menu entrava em Recentes | qualquer troca de lote (inclusive pela aba Lotes) alimenta os 4 recentes |
+| Guarda dos dados | sem teste próprio | `audit/dados.test.mjs` no CI: chave e obrigatórios dos 51 lotes, contorno válido, área do desenho = KML (≤ 0,2%), lat/lon = centroide UTM (≤ 1 m), sem geometria repetida, cultura e variedade nos 51 |
+| Acessibilidade no CI | axe rodava ao final de `app3-browser`; tamanho dos alvos não era conferido | `app3-a11y-browser` confere também alvos ≥ 44 px nas 4 abas a 360 px e o foco das janelas |
+
+Referências visuais (`audit/visual`) regravadas com o Chromium 141 (Playwright 1.56.1); as 16 telas continuam com CLS 0.

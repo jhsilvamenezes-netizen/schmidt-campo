@@ -148,6 +148,7 @@ try {
     assert.equal(n1 + await p.locator('.lotrow').count(), 51, `lotes por fazenda (${fazenda})`);
     const outro = await p.locator('.lotrow').first().getAttribute('data-pick');
     await p.locator('.lotrow').first().click(); await p.waitForSelector('.hero'); assert.equal(await p.textContent('#lot-name'), outro.split('|')[1]);
+    await p.click('button.lot'); await p.waitForSelector('.sheet'); { const st = await p.textContent('.sheet'); assert.ok(/Recentes/.test(st) && st.includes(outro.split('|')[1]), 'lote escolhido pela aba Lotes entra em Recentes'); } await p.keyboard.press('Escape');
     await p.click('.hero [data-go="mapa"]'); await p.waitForSelector('[data-map="full"] .pt');
     await p.click('button.lot'); await p.click('[data-lot="Bananal|BD3"]');
     assert.deepStrictEqual(errors, []);
