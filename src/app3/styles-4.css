@@ -172,7 +172,7 @@ header .ib{flex:none}
 :root.sun .okl li{color:#000}:root.sun .okl li:before{border-color:#000}
 .trk>summary .r:after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 10px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
 .trk[open]>summary .r:after{transform:rotate(-135deg);margin-bottom:0}
-.ex>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:32px}.ex>summary::-webkit-details-marker{display:none}
+.ex>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px}.ex>summary::-webkit-details-marker{display:none}
 .ex>summary:after{content:"";width:6px;height:6px;margin-right:4px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}.ex[open]>summary:after{transform:rotate(-135deg)}
 /* 5.3 · 360 px: botões e medidas sem quebrar */
 .two .btn{padding:0 10px}

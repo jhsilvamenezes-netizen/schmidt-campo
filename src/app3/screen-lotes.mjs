@@ -74,7 +74,7 @@ export function installLotes(app) {
   function pick(k) {
     if (k === ui.key) return;
     for (const f of app.onLotChange) f();
-    ui.key = k; store.update({ fieldKey: k }); app.render();
+    ui.key = k; app.pushRecent?.(k); store.update({ fieldKey: k }); app.render();
   }
 
   // 5.3 · miniatura do formato de cada lote (norte para cima), feita uma vez por lote: reconhece o lote de relance

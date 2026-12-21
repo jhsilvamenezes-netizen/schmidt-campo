@@ -15,6 +15,8 @@ export function installMais(app) {
   const { fields, keys, ui, store, storage, culturas } = app;
   const recents = () => { try { return JSON.parse(storage.getItem(RECENT_KEY) || '[]').filter(k => fields[k]); } catch { return []; } };
   const pushRecent = k => { try { storage.setItem(RECENT_KEY, JSON.stringify([k, ...recents().filter(x => x !== k)].slice(0, 4))); } catch { /* sem armazenamento: só não lembra */ } };
+  // 5.3.1 · a mesma lista de Recentes é alimentada por qualquer tela que troca o lote (antes só a busca do menu)
+  app.pushRecent = pushRecent;
   const lotButton = k => `<button class="lotb${k === ui.key ? ' on' : ''}" data-lot="${esc(k)}">${esc(fields[k].code)}<small>${num(fields[k].areaOfficialHa, 1)} ha</small></button>`;
   function lotList(q = '') {
     const norm = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), nq = norm(q.trim());
