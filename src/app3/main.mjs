@@ -152,6 +152,8 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
   }
   const host = $('#sheets');
   let ignorePop = 0;
+  /** 5.3.1 · quem abriu a janela: o foco volta para ele quando a janela fecha. */
+  /** @type {any} */ let sheetReturn = null;
   /** Contexto comum: cada tela (screen-*.mjs) lê daqui e registra as suas folhas, ações e eventos. */
   /** @type {any} */ const app = {
     document, window, fields, keys, ui, store, storage, persistent, session, culturas, appVersion, host,
@@ -163,12 +165,15 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
     SHEETS: {}, ACTIONS: {}, clicks: [], changes: [], inputs: [], onLotChange: [], onCloseSheet: [],
     // 3.13 (X3) · janela aberta ocupa uma entrada no histórico: o Voltar do celular fecha a janela em vez de sair do app
     openSheet: (title, body) => {
-      if (!host.innerHTML) { try { window.history.pushState({ sheet: 1 }, ''); } catch { /* sem histórico: fecha só pelo ×/Esc */ } }
+      if (!host.innerHTML) { sheetReturn = document.activeElement; try { window.history.pushState({ sheet: 1 }, ''); } catch { /* sem histórico: fecha só pelo ×/Esc */ } }
       host.innerHTML = V.sheet(title, body); host.querySelector('.close')?.focus();
     },
     closeSheet: (fromBack = false) => {
       const was = !!host.innerHTML;
       host.innerHTML = ''; for (const f of app.onCloseSheet) f();
+      // 5.3.1 · devolve o foco a quem abriu a janela (botão do lote, medida, menu…), que pode ter sido redesenhado
+      const back = sheetReturn; sheetReturn = null;
+      if (was && back && back.isConnected && typeof back.focus === 'function') { try { back.focus({ preventScroll: true }); } catch { /* sem foco de volta */ } }
       if (was && !fromBack && window.history.state?.sheet) { ignorePop++; window.history.back(); }
     },
     clearInvalid: () => { warnedInvalid = null; },
@@ -320,7 +325,18 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
   });
   document.addEventListener('change', e => { for (const h of app.changes) if (h(e.target)) return; });
   document.addEventListener('input', e => { for (const h of app.inputs) if (h(e.target)) return; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && host.innerHTML) app.closeSheet(); });
+  // 5.3.1 · Esc fecha; Tab fica dentro da janela aberta (o resto da página não recebe foco enquanto ela está aberta)
+  document.addEventListener('keydown', e => {
+    if (!host.innerHTML) return;
+    if (e.key === 'Escape') { app.closeSheet(); return; }
+    if (e.key !== 'Tab') return;
+    const sh = host.querySelector('.sheet'); if (!sh) return;
+    const f = [...sh.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')].filter(el => el.getClientRects().length);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1], a = document.activeElement;
+    if (e.shiftKey && (a === first || !sh.contains(a))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (a === last || !sh.contains(a))) { e.preventDefault(); first.focus(); }
+  });
   window.addEventListener('popstate', () => { if (ignorePop) { ignorePop--; return; } if (host.innerHTML) app.closeSheet(true); });
   const sun = on => { document.documentElement.classList.toggle('sun', on); $('#sol').setAttribute('aria-pressed', String(on)); app.requestDraw?.(); };
   $('#sol').addEventListener('click', () => { const on = !saved().sunMode; store.update({ sunMode: on }); sun(on); toast(on ? 'Sol: contraste alto para a luz do dia.' : 'Sol desligado.'); });
