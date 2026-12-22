@@ -29,13 +29,18 @@ test('invariância: girar o lote junto com o rumo (13°) mantém as mesmas posi�
   for (const k of keys) {
     const f = fields[k], g = { ...move(f, ([x, y]) => [x * c - y * s, x * s + y * c]), bearing: (((f.bearing - 13) % 360) + 360) % 360 };
     const a = P.planInUse(f, recs[k].chosen.params, null);
-    // A fase é dirigida pela normal do tiro: ao cruzar 0°/180°, girar a
-    // reta mas inverter a normal NÃO representa a mesma grade. Gira a
-    // direção efetiva (0–360°), mantendo a fase e a mesma referência A.
-    const b = P.planInUse(g, { ...recs[k].chosen.params, bearingDeg: (a.bearing - 13 + 360) % 360 }, null);
+    // O rumo do app é axial (0–180°). Ao cruzar 0°, a normal inverte;
+    // para girar a MESMA grade é preciso refletir a fase módulo passo.
+    const raw = a.bearing - 13, flip = raw < 0, shape = recs[k].chosen.params;
+    const phase = shape.trackPhaseM || 0, step = a.deltaM;
+    const b = P.planInUse(g, { ...shape, bearingDeg: (raw + 180) % 180,
+      trackPhaseM: flip ? ((step - phase) % step + step) % step : phase }, null);
     assert.equal(b.samples.length, a.samples.length, k); assert.equal(b.selected.length, a.selected.length, k);
     if (a.optimization?.accepted || b.optimization?.accepted || a.borderFix?.length || b.borderFix?.length) continue;
-    assert.deepStrictEqual(b.samples.map(q => Math.round(q.sTrack * 10)), a.samples.map(q => Math.round(q.sTrack * 10)), `${k}: posições mudam ao girar`);
+    for (const q of a.samples) {
+      const x=q.x*c-q.y*s,y=q.x*s+q.y*c;
+      assert.ok(b.samples.some(p=>Math.hypot(p.x-x,p.y-y)<0.1), `${k}: posições mudam ao girar`);
+    }
   }
 });
 
