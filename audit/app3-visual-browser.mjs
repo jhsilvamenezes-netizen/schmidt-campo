@@ -60,8 +60,7 @@ function layoutDiff(a, b) {
 /** Cada cena: tema, largura e, opcionalmente, o design 4.0 ligado. */
 // 4.0-f · o padrão é o 4.0 (claro, escuro, Sol, 360 px); o visual anterior (reserva, design '3') em claro e escuro
 const SCENES = [
-  ...['light', 'dark', 'sun'].map(theme => ({ theme, w: 390 })),
-  { theme: 'light', w: 360 },
+  ...['light', 'dark', 'sun'].flatMap(theme => [390,360].map(w=>({theme,w}))),
 ];
 const TABS = ['lotes', 'mapa', 'plano', 'monitorar'];
 
@@ -94,9 +93,9 @@ try {
       for (let i = 0; i < 40 && same < 3; i++) { await p.waitForTimeout(250); const h = await p.evaluate(() => document.querySelector('#view').innerHTML.length + '|' + (document.querySelector('[data-hint]')?.textContent || '')); same = h === last ? same + 1 : 0; last = h; }
       await p.evaluate(() => { const t = document.getElementById('toast'); if (t) t.innerHTML = ''; });
       const name = `${tab}-${s.theme}-${s.w}${s.v3 ? '-v3' : ''}.png`, shot = await p.screenshot(), lay = await layoutOf(p), lname = name.replace('.png', '.estrutura.json');
-      if (UPDATE || !existsSync(OUT + name) || !existsSync(OUT + lname)) { await writeFile(OUT + name, shot); await writeFile(OUT + lname, JSON.stringify(lay)); wrote.push(name); continue; }
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (wide > 1) bad.push(`${name}: a página rola de lado (${wide} px)`);
+      if (UPDATE || !existsSync(OUT + name) || !existsSync(OUT + lname)) { await writeFile(OUT + name, shot); await writeFile(OUT + lname, JSON.stringify(lay)); wrote.push(name); continue; }
       const ld = layoutDiff(lay, JSON.parse(await readFile(OUT + lname, 'utf8')));
       if (ld.length) bad.push(`${name}: estrutura ${ld.length} diferença(s), ex.: ${ld.slice(0, 3).join(' | ')}`);
       if (PIXELS) {

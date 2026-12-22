@@ -28,14 +28,19 @@ export function planCore(field, params, opts = {}) {
   const minPoints = minimumPoints(field.areaOfficialHa, params.haPerPoint);
   let allocation, requested;
   if (params.pointMode === 'por_tiro') {
-    const perTrack = Math.max(1, Math.round(params.pointsPerTrack));
+    // Recalcula o mínimo no núcleo, inclusive ao mudar a densidade de um plano salvo.
+    const pieces = new Map();
+    for (const u of units) pieces.set(u.trackId, (pieces.get(u.trackId) || 0) + 1);
+    const perTrack = Math.max(1, Math.round(params.pointsPerTrack), ...(opts.previewAllocation ? [] : [Math.ceil(minPoints / Math.max(1, selected.length)), ...pieces.values()]));
+    const total = perTrack * selected.length;
+    if (total > params.maxPointsCap) throw Error(`Total ${total} acima do teto configurado (${params.maxPointsCap})`);
     allocation = allocatePerTrack(units, perTrack, params.edgePolicy, params.edgeMarginM);
     requested = perTrack * selected.length;
   } else if (params.pointMode === 'espacamento') {
     allocation = allocateBySpacing(units, params.targetSpacingM, params.edgePolicy, params.edgeMarginM, minPoints, params.maxPointsCap);
     requested = [...allocation.counts.values()].reduce((a, b) => a + b, 0);
   } else {
-    const total = params.totalPoints ? params.totalPoints : minPoints;
+    const total = opts.previewAllocation ? (params.totalPoints || minPoints) : Math.max(params.totalPoints ?? 0, minPoints, units.length);
     if (!Number.isInteger(total) || total < 0) throw Error('Total de pontos deve ser inteiro');
     if (total > params.maxPointsCap) throw Error(`Total ${total} acima do teto configurado (${params.maxPointsCap})`);
     allocation = allocateBalanced(units, total, params.edgePolicy, params.edgeMarginM);

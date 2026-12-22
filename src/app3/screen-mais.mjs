@@ -32,7 +32,9 @@ export function installMais(app) {
   /** Plano salvo (ou recomendado) de um lote, para a visão geral; guardado até o plano do lote mudar. */
   const rowCache = new Map();
   function lotRow(k, st) {
-    const f = fields[k], params = st.paramsByField?.[k] ?? { ...app.recNow(f, {}, k).chosen.params }, edits = st.editsByField?.[k];
+    const f = fields[k], blockSc = app.blockRow?.(k);
+    if (blockSc) return { key: k, code: f.code, farm: f.farm, ha: f.areaOfficialHa, cult: culturas?.[k], cultura: culturas?.[k]?.cultura, pontos: blockSc.samples.length, tiros: blockSc.selected.length, p95: blockSc.coverage.p95, alerts: blockSc.warnings.filter(w => w.level !== 'info').length };
+    const params = st.paramsByField?.[k] ?? { ...app.recNow(f, {}, k).chosen.params }, edits = st.editsByField?.[k];
     const id = `${k}|${JSON.stringify(params)}|${JSON.stringify(edits ?? null)}`;
     if (!rowCache.has(id)) {
       let row;

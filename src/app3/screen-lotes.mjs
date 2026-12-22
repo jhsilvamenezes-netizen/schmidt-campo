@@ -56,11 +56,11 @@ export function installLotes(app) {
       labels += `<text class="fcode${on ? ' on' : ''}" x="${sx.toFixed(1)}" y="${sy.toFixed(1)}">${esc(code)}</text>`;
     }
     // escala: barra redonda (500 m, 1 km, 2 km…) de no máximo ~30% da largura
-    const target = (W * 0.3) / s, len = [250, 500, 1000, 2000, 5000].filter(v => v <= target).pop() || 250, L = len * s;
+    const target = (W * 0.3) / (s * view.k), len = [10, 20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].filter(v => v <= target).pop() || 10, L = len * s * view.k;
     // grade em metros (um quadrado = a barra de escala), dentro do mesmo zoom
     let grid = '';
-    for (let gx = Math.floor(x0 / len) * len; gx <= x1 + len; gx += len) { const X = P([gx, 0]).split(' ')[0]; grid += `M${X} ${(oy - len * s).toFixed(1)}V${(H - oy + len * s).toFixed(1)}`; }
-    for (let gy = Math.floor(y0 / len) * len; gy <= y1 + len; gy += len) { const Y = P([0, gy]).split(' ')[1]; grid += `M${(ox - len * s).toFixed(1)} ${Y}H${(W - ox + len * s).toFixed(1)}`; }
+    for (let gx = Math.floor((x0 + ((-view.x / view.k) - ox) / s) / len) * len; gx <= x0 + ((W - view.x) / view.k - ox) / s + len; gx += len) { const X = P([gx, 0]).split(' ')[0]; grid += `M${X} ${(oy - len * s).toFixed(1)}V${(H - oy + len * s).toFixed(1)}`; }
+    for (let gy = Math.floor((y1 - ((H - view.y) / view.k - oy) / s) / len) * len; gy <= y1 - ((-view.y / view.k) - oy) / s + len; gy += len) { const Y = P([0, gy]).split(' ')[1]; grid += `M${(ox - len * s).toFixed(1)} ${Y}H${(W - ox + len * s).toFixed(1)}`; }
     el.innerHTML = `<svg class="map-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lotes da fazenda ${esc(farm)}"><g transform="translate(${view.x.toFixed(1)} ${view.y.toFixed(1)}) scale(${view.k.toFixed(3)})"><path class="mgrid" vector-effect="non-scaling-stroke" d="${grid}"/>${polys}</g>${labels}
 <g class="scale" transform="translate(14 ${Hv - 14})"><path d="M0 -6V0H${L.toFixed(1)}V-6"/><text x="0" y="-10">${num(len)} m</text></g><g class="north" transform="translate(${W - 18} 16)"><text x="0" y="8">N</text><path d="M0 14V30M-4 19L0 14L4 19"/></g></svg>`
       + (view !== ID ? '<button class="fit" data-act="farm-fit" aria-label="Enquadrar a fazenda">⤢</button>' : '');
@@ -104,7 +104,12 @@ export function installLotes(app) {
 
   /** Tela: escolha da fazenda, mapa da fazenda, lote escolhido, números e lista. */
   app.lotesView = () => {
+    const bid = app.blockId?.(); if (app.lastLotesBlock !== bid) { ready.clear(); app.lastLotesBlock = bid; }
     if (!farm || !farms().includes(farm)) farm = fields[ui.key].farm;
+    if (app.farmSelectedKey !== ui.key) {
+      if (farm !== fields[ui.key].farm) { farm = fields[ui.key].farm; view = ID; }
+      app.farmSelectedKey = ui.key;
+    }
     // o lote em uso sai do plano já calculado da tela (sempre o atual, sem recalcular)
     const cs = app.cur?.sc;
     if (cs) ready.set(ui.key, { key: ui.key, pontos: cs.samples.length, tiros: cs.selected.length, p95: cs.coverage.p95, alerts: cs.warnings.filter(w => w.level !== 'info').length });
@@ -115,7 +120,7 @@ export function installLotes(app) {
       + (r ? `<div class="m3"><div class="m"><small>Pontos</small><b>${num(r.pontos)}</b></div><div class="m"><small>Tiros</small><b>${num(r.tiros)}</b></div>`
         + `<button class="m" data-term="95% do lote"><small>95% do lote</small> <b>${num(r.p95)} m</b></button></div>` : '<p class="mu"><span class="sk">Calculando o plano…</span></p>')
       + '<div class="two"><button class="btn p" data-go="mapa">Abrir no mapa</button><button class="btn" data-go="plano">Plano</button></div></section>' : '';
-    return `<div class="map sm farm" data-farm></div><div class="scroll">${V.GRAB}${sel}<section class="card"><h2 class="h">Fazenda ${esc(farm)}</h2>${seg}<div data-tot>${totals(ks)}</div></section>
+    return `<div class="map sm farm" data-farm></div><div class="scroll">${V.GRAB}<div class="farm-choice">${seg}</div>${sel}<section class="card"><h2 class="h">Fazenda</h2><div data-tot>${totals(ks)}</div></section>
 <section class="card list"><h2 class="h">Lotes</h2><div data-rows>${ks.map(rowHtml).join('')}</div></section></div>`;
   };
 
@@ -139,7 +144,7 @@ export function installLotes(app) {
 
   const orig = app.drawMaps;
   app.drawMaps = () => { orig(); drawFarm(); if (ui.view === 'lotes') fill(); };
-  app.onLotChange.push(() => { view = ID; });
+  app.onLotChange.push(() => { /* a próxima renderização sincroniza seleção e fazenda */ });
   app.clicks.push(t => {
     if (t.dataset.farmPick) { farm = t.dataset.farmPick; view = ID; app.render(); return true; }
     if (t.dataset.pick) { pick(t.dataset.pick); return true; }

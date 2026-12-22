@@ -49,13 +49,13 @@ test('worker: mesma resposta que o motor direto (recomendação, sugestão, +1 p
   const fields = await loadFields();
   for (const k of ['Bananal|BC1', 'Bananal|BE1', 'RJ|RB9'].filter(x => fields[x])) {
     const f = fields[k], rec = P.recommend(f, {}, 5, false);
-    assert.deepStrictEqual(reply({ id: 1, field: f, base: {}, people: 5, fitTeam: false }), { id: 1, rec, error: null }, k);
+    assert.deepStrictEqual(reply({ id: 1, field: f, base: {}, people: 5, fitTeam: false }), { id: 1, rec, error: null, engine: P.ENGINE_LABEL }, k);
     const params = rec.chosen.params, imp = reply({ kind: 'improve', id: 2, field: f, params, edits: null, people: 5 });
-    assert.deepStrictEqual(imp, { id: 2, kind: 'improve', r: P.minimaxEdits(f, params, null), plus: P.plusOne(f, params, 5) }, k);
+    assert.deepStrictEqual(imp, { id: 2, kind: 'improve', r: P.minimaxEdits(f, params, null), plus: P.plusOne(f, params, 5), engine: P.ENGINE_LABEL }, k);
   }
   const bad = reply({ id: 3, field: null, base: {}, people: 5 });
   assert.equal(bad.rec, null); assert.equal(typeof bad.error, 'string');
-  assert.deepStrictEqual(reply({ kind: 'improve', id: 4, field: null }), { id: 4, kind: 'improve', r: null, plus: null });
+  assert.deepStrictEqual(reply({ kind: 'improve', id: 4, field: null }), { id: 4, kind: 'improve', r: null, plus: null, engine: P.ENGINE_LABEL });
 });
 
 test('núcleo da guia: GPS parado tremendo = 0 km/h e "A pé"; moto a 8 m/s vira moto só na 2ª leitura; volta a pé', () => {
@@ -128,13 +128,15 @@ test('3.24 · selo "pronto sem internet": pronto só com todos os arquivos no ca
   const api = list => ({ keys: async () => list.map(c => c.key), open: async k => { const c = list.find(x => x.key === k); return { match: async u => (c.has.has(u) ? {} : undefined) }; } });
   assert.deepStrictEqual(await offlineStatus(null, base), { state: 'sem' });
   assert.equal((await offlineStatus(api([]), base)).state, 'baixando');
-  const part = await offlineStatus(api([mk('schmidt-3-abc', ['index.html'])]), base);
+  const part = await offlineStatus(api([mk('schmidt-3-abc', ['index.html'])]), base, 'schmidt-3-abc');
   assert.equal(part.state, 'baixando'); assert.deepStrictEqual(part.missing, OFFLINE_FILES.filter(f => f !== 'index.html'));
   assert.equal((await offlineStatus(api([mk('schmidt-2-old', OFFLINE_FILES)]), base)).state, 'baixando', 'cache da 2.x não conta');
-  assert.equal((await offlineStatus(api([mk('schmidt-3-abc', OFFLINE_FILES)]), base)).state, 'pronto');
+  assert.equal((await offlineStatus(api([mk('schmidt-3-abc', OFFLINE_FILES)]), base, 'schmidt-3-abc')).state, 'pronto');
   // a lista confere com o que o service worker guarda
-  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), arq = /const ARQUIVOS = \[([^\]]*)\]/.exec(sw)[1];
-  for (const f of OFFLINE_FILES) assert.match(arq, new RegExp(`'${f.replace('.', '\\.')}'`), `${f} está no service worker`);
+  assert.equal((await offlineStatus(api([mk('schmidt-3-abc', OFFLINE_FILES)]), base, 'schmidt-3-new')).state, 'baixando');
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), arq = JSON.parse(/const ASSETS = (\{[^\n]*\});/.exec(sw)[1]);
+  for (const f of OFFLINE_FILES) assert.match(arq[f], /^[a-f0-9]{64}$/);
+
 });
 
 test('3.26 · satélite: lote nítido com folga e entorno largo que cobre a tela, no fuso 23S, sem distorcer; CSP só libera esse servidor', async () => {

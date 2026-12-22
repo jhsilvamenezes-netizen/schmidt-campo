@@ -1,6 +1,6 @@
 # Transição: SCHMIDT Campo de ponta a ponta
 
-Para quem vai assumir ou ajudar no projeto (pessoa ou outra IA). Atualizado em 21/12/2026, versão 5.3.1.
+Para quem vai assumir ou ajudar no projeto (pessoa ou outra IA). Atualizado em 22/12/2026, candidata 5.4.0.
 
 Ordem de leitura:
 1. `docs/PAINEL.md`: estado e regras do proprietário.

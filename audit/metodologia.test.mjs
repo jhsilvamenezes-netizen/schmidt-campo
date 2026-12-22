@@ -28,7 +28,11 @@ test('invariância: girar o lote junto com o rumo (13°) mantém as mesmas posi�
   const t = (13 * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t);
   for (const k of keys) {
     const f = fields[k], g = { ...move(f, ([x, y]) => [x * c - y * s, x * s + y * c]), bearing: (((f.bearing - 13) % 360) + 360) % 360 };
-    const a = P.planInUse(f, recs[k].chosen.params, null), b = P.planInUse(g, recs[k].chosen.params, null);
+    const a = P.planInUse(f, recs[k].chosen.params, null);
+    // A fase é dirigida pela normal do tiro: ao cruzar 0°/180°, girar a
+    // reta mas inverter a normal NÃO representa a mesma grade. Gira a
+    // direção efetiva (0–360°), mantendo a fase e a mesma referência A.
+    const b = P.planInUse(g, { ...recs[k].chosen.params, bearingDeg: (a.bearing - 13 + 360) % 360 }, null);
     assert.equal(b.samples.length, a.samples.length, k); assert.equal(b.selected.length, a.selected.length, k);
     if (a.optimization?.accepted || b.optimization?.accepted || a.borderFix?.length || b.borderFix?.length) continue;
     assert.deepStrictEqual(b.samples.map(q => Math.round(q.sTrack * 10)), a.samples.map(q => Math.round(q.sTrack * 10)), `${k}: posições mudam ao girar`);

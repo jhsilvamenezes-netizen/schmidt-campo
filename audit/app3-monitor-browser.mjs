@@ -15,7 +15,7 @@ await build3();
 const fields = await loadFields(), f = fields['Bananal|BC1'];
 const sc = P.planInUse(f, P.recommend(f, {}, 5, false).chosen.params, null), route = buildRoute(sc, f, 'T1'), [p1, p2] = route.points;
 const dir = fileURLToPath(new URL('../build/3/', import.meta.url));
-const server = createServer(async (q, r) => { try { const n = q.url === '/' ? 'index.html' : q.url.slice(1); r.setHeader('Content-Type', n.endsWith('.html') ? 'text/html' : 'text/javascript'); r.end(await readFile(dir + n)); } catch { r.statusCode = 404; r.end(); } });
+const server = createServer(async (q, r) => { try { const n = q.url === '/' ? 'index.html' : q.url.slice(1).split('?')[0]; r.setHeader('Content-Type', n.endsWith('.html') ? 'text/html' : 'text/javascript'); r.end(await readFile(dir + n)); } catch { r.statusCode = 404; r.end(); } });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 async function open(x, y) {

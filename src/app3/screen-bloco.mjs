@@ -15,6 +15,8 @@ export function installBloco(app) {
 
   /** Plano do lote dentro do bloco em uso; null se não há bloco (ou ele não abre: sai do bloco e avisa). */
   app.blockId = activeBlockId;
+  app.blockRow = k => { const r = app.activeBlockFor(k); if (!r) return null; try { return blockScenario(fields, r, k).sc; } catch { return null; } };
+  app.activeBlockFor = k => { const r = app.saved().planningBlocks?.records?.[activeBlockId()]; return r?.members.includes(k) ? r : null; };
   app.computeBlock = () => {
     const block = activeBlock();
     if (!block) return null;
@@ -35,8 +37,8 @@ export function installBloco(app) {
       const g = blockUi.groups[+t.dataset.block], st = app.saved(), ctl = new AbortController();
       blockUi = { ...blockUi, busy: true, abort: ctl }; app.openSheet(`Bloco ${g.title}`, VP.blockPickBody([], null, true));
       const paramsOf = k => st.paramsByField?.[k] ?? { ...app.recNow(fields[k], {}, k).chosen.params };
-      prepareBlock(fields, g, paramsOf, ctl.signal).then(rec => { blockUi = { ...blockUi, busy: false, prepared: rec }; if (app.host.innerHTML) app.openSheet(`Bloco ${g.title}`, VP.blockPickBody([], rec, false)); })
-        .catch(err => { blockUi.busy = false; if (app.host.innerHTML) app.openSheet(`Bloco ${g.title}`, `<p class="ck alerta">${esc(err.message)}</p>`); });
+      prepareBlock(fields, g, paramsOf, ctl.signal).then(rec => { if (ctl.signal.aborted || blockUi.abort !== ctl) return; blockUi = { ...blockUi, busy: false, prepared: rec }; if (!ctl.signal.aborted && blockUi.abort === ctl && app.host.innerHTML) app.openSheet(`Bloco ${g.title}`, VP.blockPickBody([], rec, false)); })
+        .catch(err => { if (ctl.signal.aborted || blockUi.abort !== ctl) return; blockUi.busy = false; if (!ctl.signal.aborted && blockUi.abort === ctl && app.host.innerHTML) app.openSheet(`Bloco ${g.title}`, `<p class="ck alerta">${esc(err.message)}</p>`); });
       return true;
     }
     if (t.dataset.blockUse) {
@@ -44,8 +46,8 @@ export function installBloco(app) {
       if (!alt || alt.summary.coverageTradeoff) return true;
       try {
         const { store: blocks, id } = storeBlock(app.saved(), fields, alt.record || rec);
-        storage.setItem(BLOCK_KEY, id); /* bloco ativo só nesta 3.0 */
-        store.update({ planningBlocks: blocks }); app.closeSheet(); app.render(); app.toast('Bloco em uso. "Sair do bloco" volta ao plano de cada lote.');
+        if (!store.update({ planningBlocks: blocks })) return;
+        storage.setItem(BLOCK_KEY, id); app.closeSheet(); app.render(); app.toast('Bloco em uso. "Sair do bloco" volta ao plano de cada lote.');
       } catch (e) { app.toast(/** @type {Error} */ (e).message); }
       return true;
     }

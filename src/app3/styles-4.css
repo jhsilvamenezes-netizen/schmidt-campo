@@ -177,3 +177,8 @@ header .ib{flex:none}
 /* 5.3 · 360 px: botões e medidas sem quebrar */
 .two .btn{padding:0 10px}
 @media (max-width:374px){[data-design="4"] .m3{grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1fr)}[data-design="4"] .m{padding:12px 6px}:root.sun[data-design="4"] .m{padding:12px 4px}}
+
+/* 5.4 · seletor da fazenda antes dos cartões, com alvo amplo. */
+[data-design="4"] .farm-choice{padding:0 12px 8px}
+[data-design="4"] .farm-choice .seg{margin:0}
+[data-design="4"] .farm-choice button{min-height:44px}

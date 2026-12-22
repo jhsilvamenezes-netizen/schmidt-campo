@@ -218,7 +218,7 @@ export async function prepareSchmidtBlock({ group, fields, parametersFor, editsF
       const v = sc.frame.v, origin = commonFields[key].referenceA;
       const offset = origin[0] * v[0] + origin[1] * v[1] + phaseM;
       const aligned = sc.allTracks.every(t => Math.abs((t.offsetM - offset) / spacingM - Math.round((t.offsetM - offset) / spacingM)) < 1e-7);
-      if (!aligned || sc.samples.length !== counts[key] || sc.samples.length < sc.minPoints || !sc.units.length) { valid = false; break; }
+      if (!aligned || sc.samples.length !== counts[key] || sc.samples.length < sc.minPoints || !sc.units.length || sc.allocation?.empty?.length || (engine.minimumBorderM != null && (schmidtBlockBorderDistance(fields[key].geom, sc.samples) ?? -Infinity) < engine.minimumBorderM)) { valid = false; break; }
       const stats = distanceStats(cells[key], sc.samples);
       const ratio = Math.max(stats.p95 / baseline[key].p95, stats.max / baseline[key].max);
       worstRatio = Math.max(worstRatio, ratio); meanRatio += ratio / group.members.length;
@@ -249,7 +249,7 @@ export async function prepareSchmidtBlock({ group, fields, parametersFor, editsF
       const p = { ...candidate.params[key], totalPoints: n };
       const sc = plan(commonFields[key], p);
       redistributionCandidates++;
-      if (sc.samples.length !== n) { await pause(); continue; }
+      if (sc.samples.length !== n || sc.allocation?.empty?.length || (engine.minimumBorderM != null && (schmidtBlockBorderDistance(fields[key].geom, sc.samples) ?? -Infinity) < engine.minimumBorderM)) { await pause(); continue; }
       const stats = distanceStats(cells[key], sc.samples);
       const ratio = Math.max(stats.p95 / baseline[key].p95, stats.max / baseline[key].max);
       // Não troca por uma alternativa que piora a comparação anterior.
