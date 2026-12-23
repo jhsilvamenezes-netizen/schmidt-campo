@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-yf7V9P64SBiuFtH005EJ1yqAsbn/0uXIWW12+lAbQws=' 'sha256-YMpXz6NKYJ3oBaVcbdfrYeKhXLNJsSHb34rejR2kPdw='; style-src 'sha256-DENHSVZSNxBvFvl2e/ZYAQgCKFQQEdxZGEJu0IVllpw='; img-src 'self' https://raw.githubusercontent.com/jhsilvamenezes-netizen/schmidt-campo/ data: blob: https://services.arcgisonline.com; connect-src 'self'; worker-src 'self'; manifest-src 'self' https://raw.githubusercontent.com/jhsilvamenezes-netizen/schmidt-campo/; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-yf7V9P64SBiuFtH005EJ1yqAsbn/0uXIWW12+lAbQws=' 'sha256-ZtAUat7hZdxYvGeaKoOe/FhCwohfC3aX4KMoEMnBiQs='; style-src 'sha256-DENHSVZSNxBvFvl2e/ZYAQgCKFQQEdxZGEJu0IVllpw='; img-src 'self' https://raw.githubusercontent.com/jhsilvamenezes-netizen/schmidt-campo/ data: blob: https://services.arcgisonline.com; connect-src 'self'; worker-src 'self'; manifest-src 'self' https://raw.githubusercontent.com/jhsilvamenezes-netizen/schmidt-campo/; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#023628" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#01261c" media="(prefers-color-scheme: dark)">
 <title>Teste 5.4.1 · SCHMIDT CAMPO</title>
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="marca.svg"><link rel="apple-touch-icon" href="marca-180.png"><link rel="manifest" href="teste.webmanifest">
@@ -5175,10 +5175,10 @@ const hintMarkup = hint => (hint?.r ? `<button class="sug" data-act="minimax"><s
   + (hint?.plus ? `<button class="sug" data-act="plus1"><span class="x"><b>${hint.plus.reason === 'meio' ? 'Sugestão' : hint.plus.reason === 'vazio' ? 'Ponto no maior vazio' : 'Lote irregular'}: ${hint.plus.n} pontos (1 a mais)</b><small class="sub">${esc(hint.plus.text)}</small></span><span class="go">Usar</span></button>` : '');
 
 /** @param {any} o */
-function planoView({ f, sc, haPerPoint, rec, inUseIsRec, rows, busy, block, hiTrack = null, list = [], hint = null, border = null, bigMap = false, issue = null }) {
+function planoView({ f, sc, haPerPoint, rec, recPending = false, inUseIsRec, rows, busy, block, hiTrack = null, list = [], hint = null, border = null, bigMap = false, issue = null }) {
   if (block) return blockPlanoView({ f, sc, rows, block });
   return `<div class="map sm${bigMap ? ' big' : ''}" data-map="small"></div><div class="scroll">${GRAB}
-<section class="card res"><div class="row-sb"><h2 class="h">${inUseIsRec ? 'Plano recomendado' : 'Plano em uso'}</h2>${inUseIsRec ? '<span class="tag">Ativo</span>' : rec ? '<button class="link" data-use="rec">Usar recomendado</button>' : '<span class="mu sk">calculando o recomendado…</span>'}</div>
+<section class="card res"><div class="row-sb"><h2 class="h">${inUseIsRec ? 'Plano recomendado' : 'Plano em uso'}</h2>${inUseIsRec ? '<span class="tag">Ativo</span>' : rec ? '<button class="link" data-use="rec">Usar recomendado</button>' : recPending ? '<span class="mu sk">calculando o recomendado…</span>' : '<span class="mu sm">Sem sugestão automática</span>'}</div>
 <p class="big">${plural(f.pontos, 'ponto', 'pontos')} <span>· ${plural(f.tiros, 'tiro', 'tiros')}</span><span class="walk" aria-label="Caminhada">${esc(f.caminhada)}</span></p>${metrics(f)}<p class="mu sm">Mínimo ${num(sc.minPoints)}${f.pontos > sc.minPoints ? ' · +' + num(f.pontos-sc.minPoints) + (sc.params.pointMode === 'por_tiro' && rows.every(r=>r.n===rows[0].n) ? ' para manter ' + num(rows[0].n) + ' por tiro' : ' no plano') : ' pontos'}${border ? (border.near ? ` · <span class="${border.low ? 'warn' : 'note'}">ponto ${num(border.n)} a ${num(border.minM)} m da borda</span>` : ` · borda ≥ ${num(border.minM)} m`) : ''}</p>${busy ? '<p class="mu"><span class="sk">Calculando…</span></p>' : ''}
 ${issue ? `<p class="ck erro">${esc(issue)}</p>` : ''}<div data-hint>${hintMarkup(hint)}</div></section>
 <section class="card regra"><h2 class="h">Ajustar</h2>${stepper('ha', 'Hectares por ponto', `mínimo ${num(sc.minPoints)} pontos`, haPerPoint)}<div class="presets" role="group" aria-label="Regras comuns">${[10, 15, 20, 25, 30].map(v => `<button data-ha-set="${v}" aria-pressed="${String(v) === String(haPerPoint)}">${v} ha</button>`).join('')}</div>${stepper('tiros', 'Tiros', inUseIsRec ? 'o recomendado' : rec?.chosen?.m ? `recomendado: ${num(rec.chosen.m.tiros)}` : '', f.tiros)}
@@ -6837,7 +6837,11 @@ function installPlano(app) {
         savedBefore = JSON.stringify(app.saved().paramsByField?.[key]);
       } else app.toast('Calculando a nova regra…');
       app.whenRec(cur.field, base, rec => {
-        if (!still() || !rec) return;
+        if (!still()) return;
+        if (!rec?.chosen) {
+          if (!provisional) { app.render(); app.toast('Não foi possível aplicar a nova regra. Plano anterior mantido.'); }
+          return;
+        }
         if (!manual) {
           const final = { ...base, ...rec.chosen.params };
           if (!P.tryPlan(cur.field, final, null).error && provisional) {
@@ -7481,7 +7485,7 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
     if (bd) list.push(bd.minM < P.BORDA_MIN_M ? { level: 'alerta', text: `Ponto ${bd.min.number} (${bd.min.trackId}) a ${num(bd.minM)} m da borda (mínimo ${P.BORDA_MIN_M} m)` }
       : bd.minM < P.BORDADURA_M ? { level: 'ok', text: `Ponto ${bd.min.number} a ${num(bd.minM)} m da borda (bordadura do plantio: ${P.BORDADURA_M} m)` }
         : { level: 'ok', text: `Bordadura ok (≥ ${num(bd.minM)} m da borda)` });
-    return { issue: P.planIssue(field, sc), field, params: params || base, base, rec, recPending: rec === null && !!worker, sc, f: P.figures(sc), blind, list, split, inUseIsRec: !!rec && P.sameShape(params, rec.chosen.params), block: null, others: [] };
+    return { issue: P.planIssue(field, sc), field, params: params || base, base, rec, recPending: pending.has(recId(base,ui.key)), sc, f: P.figures(sc), blind, list, split, inUseIsRec: !!rec && P.sameShape(params, rec.chosen.params), block: null, others: [] };
   }
   /** Troca o plano do lote (com Desfazer). `edits`: undefined = manter, null = apagar, objeto = gravar. */
   function setParams(params, msg = 'Plano alterado', edits) {

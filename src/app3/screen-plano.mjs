@@ -67,7 +67,11 @@ export function installPlano(app) {
         savedBefore = JSON.stringify(app.saved().paramsByField?.[key]);
       } else app.toast('Calculando a nova regra…');
       app.whenRec(cur.field, base, rec => {
-        if (!still() || !rec) return;
+        if (!still()) return;
+        if (!rec?.chosen) {
+          if (!provisional) { app.render(); app.toast('Não foi possível aplicar a nova regra. Plano anterior mantido.'); }
+          return;
+        }
         if (!manual) {
           const final = { ...base, ...rec.chosen.params };
           if (!P.tryPlan(cur.field, final, null).error && provisional) {

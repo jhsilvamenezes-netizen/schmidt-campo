@@ -227,7 +227,7 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
     if (bd) list.push(bd.minM < P.BORDA_MIN_M ? { level: 'alerta', text: `Ponto ${bd.min.number} (${bd.min.trackId}) a ${num(bd.minM)} m da borda (mínimo ${P.BORDA_MIN_M} m)` }
       : bd.minM < P.BORDADURA_M ? { level: 'ok', text: `Ponto ${bd.min.number} a ${num(bd.minM)} m da borda (bordadura do plantio: ${P.BORDADURA_M} m)` }
         : { level: 'ok', text: `Bordadura ok (≥ ${num(bd.minM)} m da borda)` });
-    return { issue: P.planIssue(field, sc), field, params: params || base, base, rec, recPending: rec === null && !!worker, sc, f: P.figures(sc), blind, list, split, inUseIsRec: !!rec && P.sameShape(params, rec.chosen.params), block: null, others: [] };
+    return { issue: P.planIssue(field, sc), field, params: params || base, base, rec, recPending: pending.has(recId(base,ui.key)), sc, f: P.figures(sc), blind, list, split, inUseIsRec: !!rec && P.sameShape(params, rec.chosen.params), block: null, others: [] };
   }
   /** Troca o plano do lote (com Desfazer). `edits`: undefined = manter, null = apagar, objeto = gravar. */
   function setParams(params, msg = 'Plano alterado', edits) {
