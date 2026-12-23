@@ -59,3 +59,35 @@ test('40 grupos: nenhuma opção liberada com margem inferior a 15 m, mínimo fa
   }
   console.log({grupos:groups.length,gruposComOpcao:groupsOk,opcoesValidas:ok});
 });
+
+test('5.4.1 · refinamento do BC1 reduz o maior vazio sem exceder o orçamento',()=>{
+  const k='Bananal|BC1', f=F[k], p=params(k), r=P.minimaxEdits(f,p);
+  assert.ok(r.edits && r.after.worst < 326 && r.after.p95 < 266);
+  assert.ok(r.after.cv < 0.04 && r.after.border >= 41);
+  assert.ok(P.minimaxEdits(f,p,null,{maxEvals:17}).evals <= 17);
+  assert.equal(P.planIssue(f,P.planInUse(f,p,r.edits)),null);
+});
+
+test('5.4.1 · sessão antiga não encerra a nova guia e trava de tela tardia é liberada',async()=>{
+  const {installMonitor}=await import('../src/app3/screen-monitor.mjs');
+  const k='Bananal|BC1',field=F[k],sc=P.planInUse(field,params(k),null);
+  const watches=[],released=[],locks=[],cleared=[],handlers={};
+  const document={hidden:false,visibilityState:'visible',addEventListener:(n,fn)=>handlers[n]=fn};
+  const window={navigator:{geolocation:{watchPosition:(ok,fail)=>watches.push({ok,fail}),clearWatch:id=>cleared.push(id)},
+    wakeLock:{request:()=>new Promise(resolve=>locks.push(resolve))}},addEventListener(){},removeEventListener(){}};
+  const app={window,document,cur:{field,sc},ui:{view:'monitorar'},onLotChange:[],clicks:[],ACTIONS:{},render(){},toast(){}};
+  installMonitor(app); app.monitorData();
+  try {
+    app.ACTIONS['gps-start']();
+    document.hidden=true; document.visibilityState='hidden'; handlers.visibilitychange();
+    document.hidden=false; document.visibilityState='visible'; handlers.visibilitychange();
+    watches[0].fail({code:1});
+    assert.ok(app.monitorData().active);
+    locks[0]({release:()=>released.push(0)}); locks[1]({release:()=>released.push(1)});
+    await Promise.resolve();
+    assert.deepEqual(released,[0]);
+    watches[1].fail({code:1});
+    assert.equal(app.monitorData().active,false);
+    assert.deepEqual(released,[0,1]); assert.deepEqual(cleared,[1,2]);
+  } finally {app.ACTIONS['gps-stop']();}
+});

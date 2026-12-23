@@ -62,7 +62,7 @@ export function installLotes(app) {
     for (let gx = Math.floor((x0 + ((-view.x / view.k) - ox) / s) / len) * len; gx <= x0 + ((W - view.x) / view.k - ox) / s + len; gx += len) { const X = P([gx, 0]).split(' ')[0]; grid += `M${X} ${(oy - len * s).toFixed(1)}V${(H - oy + len * s).toFixed(1)}`; }
     for (let gy = Math.floor((y1 - ((H - view.y) / view.k - oy) / s) / len) * len; gy <= y1 - ((-view.y / view.k) - oy) / s + len; gy += len) { const Y = P([0, gy]).split(' ')[1]; grid += `M${(ox - len * s).toFixed(1)} ${Y}H${(W - ox + len * s).toFixed(1)}`; }
     el.innerHTML = `<svg class="map-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lotes da fazenda ${esc(farm)}"><g transform="translate(${view.x.toFixed(1)} ${view.y.toFixed(1)}) scale(${view.k.toFixed(3)})"><path class="mgrid" vector-effect="non-scaling-stroke" d="${grid}"/>${polys}</g>${labels}
-<g class="scale" transform="translate(14 ${Hv - 14})"><path d="M0 -6V0H${L.toFixed(1)}V-6"/><text x="0" y="-10">${num(len)} m</text></g><g class="north" transform="translate(${W - 18} 16)"><text x="0" y="8">N</text><path d="M0 14V30M-4 19L0 14L4 19"/></g></svg>`
+<g class="scale" transform="translate(14 ${Hv - 14})"><path d="M0 -6V0H${L.toFixed(1)}V-6M${(L/2).toFixed(1)} 0v-4"/><text x="0" y="-10">${num(len)} m</text></g><g class="north" transform="translate(${W - 18} 16)"><text x="0" y="8">N</text><path d="M0 14V30M-4 19L0 14L4 19"/></g></svg>`
       + (view !== ID ? '<button class="fit" data-act="farm-fit" aria-label="Enquadrar a fazenda">⤢</button>' : '');
     if (!el.dataset.g) {
       el.dataset.g = '1';

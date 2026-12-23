@@ -15,7 +15,7 @@ import { pointInGeom } from '../engine3/geometry.mjs';
 import { cumulative, pointAt } from '../engine3/polyline.mjs';
 import { num, range, km, plural } from './format.mjs';
 
-export const ENGINE_LABEL = '5.4.0';
+export const ENGINE_LABEL = '5.4.1';
 export const deps = { assertParams, buildWarnings: (f, sc) => buildWarnings(f, sc, assessField), optimizeDistribution, engineVersion: ENGINE_LABEL };
 const metrics = (f, sc) => withMetrics(f, sc, deps.buildWarnings);
 /** @type {any} */ (deps).metrics = metrics;
@@ -301,6 +301,7 @@ export function minimaxEdits(field, params, edits = null, { maxEvals = 1200, min
   const grid = coverageGrid(field.geom, sc.coverage.fineStepM ?? 20), p95of = smp => quickP95(grid, smp).p95;
   const borderOf = list => Math.min(...list.map(q => edgeDistance(field, q).m));
   const start = { ...exactStats(field, sc.samples), p95: p95of(sc.samples), border: borderOf(sc.samples) };
+  let refining = false;
   let cur = start, samples = sc.samples, evals = 0, improved = false;
   const units = new Map(sc.units.map(u => [u.id, u]));
   const okPlace = (list, p) => {
@@ -310,6 +311,7 @@ export function minimaxEdits(field, params, edits = null, { maxEvals = 1200, min
   };
   /** Tenta deslizar o ponto `p` `d` metros no próprio tiro; aplica e devolve true se `wins` aprovar (mesmas travas sempre). */
   const tryMove = (p, d, wins) => {
+    if (evals >= maxEvals) return false;
     const r = moveSample({ ...sc, samples }, field, p.id, { deltaS: d });
     if (!r.ok) return false;
     const moved = r.samples.find(q => q.id === p.id), before = samples.find(q => q.id === p.id);
@@ -322,17 +324,18 @@ export function minimaxEdits(field, params, edits = null, { maxEvals = 1200, min
     const st = exactStats(field, r.samples);
     if (!wins(st, eM, eB)) return false;
     const p95 = p95of(r.samples);
-    if (p95 > start.p95 * 1.01) return false;
+    if (p95 > start.p95 * 1.01 || (refining && p95 > cur.p95)) return false;
     samples = r.samples; cur = { ...st, p95, border: borderOf(r.samples) }; improved = true;
     return true;
   };
   /** Uma etapa de busca: tenta deslizar cada ponto ±passo e aceita a primeira mudança que `wins` aprovar. */
-  const pass = wins => {
-    for (const step of [80, 40, 20]) {
+  const pass = (wins, steps = [80, 40, 20], eligible = p => true) => {
+    for (const step of steps) {
       let again = true;
       while (again && evals < maxEvals) {
         again = false;
         for (const p of samples) {
+          if (!eligible(p)) continue;
           for (const d of [step, -step]) { if (evals >= maxEvals) break; if (tryMove(p, d, wins)) { again = true; break; } }
           if (again) break;
         }
@@ -362,7 +365,7 @@ export function minimaxEdits(field, params, edits = null, { maxEvals = 1200, min
     }
   };
   // 0º bordadura: ponto mais perto da borda que o mínimo desliza para dentro (pior vazio até +5%, áreas até +2 p.p.)
-  pass((st, eM, eB) => eB < minBorderM && eM > eB + 1 && st.worst <= start.worst * 1.05 && st.cv <= start.cv + 0.02);
+  pass((st, eM, eB) => eB < minBorderM && eM > eB + 1 && st.worst <= start.worst * 1.05 && st.cv <= start.cv + 0.02, [80, 40, 20], p => edgeDistance(field, p).m < minBorderM);
   const base = cur;
   // 1º o pior vazio (minimax); 2º, sem deixar o pior vazio voltar a crescer, áreas por ponto mais iguais (lotes pequenos)
   pass(st => st.worst < cur.worst - 1 && st.cv <= Math.max(start.cv, base.cv) + 0.01);
@@ -371,6 +374,9 @@ export function minimaxEdits(field, params, edits = null, { maxEvals = 1200, min
   // 3.14 · 3º Lloyd ao longo do tiro: cada ponto anda (no próprio tiro) em direção ao centro da sua área; sai do ótimo
   // local dos passos fixos de 80/40/20 m. Mesmas travas; vale se as áreas ficam mais iguais sem crescer o pior vazio.
   lloyd(st => st.cv < cur.cv - 0.002 && st.worst <= worstCap + 1e-6);
+  // Acabamento opcional, apenas com ganho real e sem perder cobertura ou uniformidade.
+  refining = true;
+  if (improved) pass(st => st.worst < cur.worst - 1 && st.cv <= cur.cv, [10, 5]);
   if (!improved) return { edits: null, before: start, after: cur, evals };
   const out = samples.map(q => ({ id: q.id, x: q.x, y: q.y, unitId: q.unitId, s: q.s, manual: false, offTrack: false }));
   return { edits: { signature: paramsSignature(sc.params), samples: out }, before: start, after: cur, evals };

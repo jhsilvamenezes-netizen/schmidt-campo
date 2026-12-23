@@ -127,7 +127,7 @@ export function installMapa(app) {
           if (!svg || !d || !v) { requestAnimationFrame(drawMaps); return; }
           const r = v.k / d.k; svg.style.transformOrigin = '0 0'; svg.style.transform = `translate(${v.x - r * d.x}px,${v.y - r * d.y}px) scale(${r})`;
         };
-        attachGestures(el, { minK: k2 === 'guide' ? 0.25 : 1, onPreview: preview, getView: () => (fk() ? views.follow : views[k2]), setView: v => { if (fk()) views.follow = { k: v.k, x: 0, y: 0 }; else views[k2] = v; }, onChange: () => requestAnimationFrame(drawMaps),
+        attachGestures(el, { minK: k2 === 'guide' ? 0.25 : 1, onPreview: preview, getView: () => (fk() ? views.follow : views[k2]), setView: v => { if (fk()) views.follow = { k: v.k, x: 0, y: 0 }; else views[k2] = v; }, onChange: () => app.requestDraw(),
           onTap: target => {
             if (target.closest?.('.lpanel')) return; // toque dentro do painel não mexe no mapa
             const t = target.closest?.('[data-pt]'), id = t ? t.dataset.pt : null, trk = !id && k2 === 'full' ? target.closest?.('[data-trk]')?.dataset.trk ?? null : null;
@@ -171,8 +171,9 @@ export function installMapa(app) {
     if (name === 'satelite' && layers.satelite) app.toast('Satélite ligado: precisa de internet para baixar a imagem do lote.');
   }
 
-  function stopHere() { if (hereWatch !== null) app.window.navigator.geolocation?.clearWatch(hereWatch); hereWatch = null; here = null; }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hereWatch !== null) stopHere(); });
+  let hereGeneration = 0;
+  function stopHere() { hereGeneration++; if (hereWatch !== null) app.window.navigator.geolocation?.clearWatch(hereWatch); hereWatch = null; here = null; }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && hereWatch !== null) { stopHere(); app.requestDraw(); } });
   app.drawMaps = drawMaps;
   // 4.2.1 · pedidos de desenho no mesmo quadro viram um só (na abertura eram 4–5 seguidos: tela, tamanho, fonte, tema).
   // Um único requestAnimationFrame: desenha antes da pintura do quadro (sem quadro vazio entre o render e o mapa).
@@ -189,13 +190,16 @@ export function installMapa(app) {
       if (!geo) { app.toast('Este aparelho não oferece GPS ao navegador.'); return; }
       app.toast('Buscando sua posição…');
       let first = true;
+      const generation = ++hereGeneration;
       hereWatch = geo.watchPosition(position => {
+        if (generation !== hereGeneration || document.hidden || app.ui.view !== 'mapa') return;
         const pos = fixToPos(position, app.cur.field, here?.at ?? 0, Date.now());
         if (!pos) { if (first) app.toast('Posição do GPS imprecisa ou antiga: tente a céu aberto.'); return; }
         here = pos; if (first) { selectedPt = null; views.full = ID; app.toast('Acompanhando sua posição. Toque em ◎ para parar.'); }
         first = false;
         if (app.ui.view === 'mapa') drawMaps();
       }, err => {
+        if (generation !== hereGeneration || document.hidden) return;
         // parado, o GPS só manda leitura quando muda: "tempo esgotado" ou "sem sinal" não param o acompanhamento;
         // só a localização negada para
         if (err.code === 1) { app.toast('Permita a localização para ver onde você está.'); stopHere(); drawMaps(); }

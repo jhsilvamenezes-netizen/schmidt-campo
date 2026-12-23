@@ -1,7 +1,7 @@
 // Cache íntegro por versão. Não instala um conjunto misturado do CDN.
-const CACHE = 'schmidt-3-5.4.0-043a2b96bc';
-const VERSION = '5.4.0';
-const ASSETS = {"./":"043a2b96bc09dd7d126b0c1b0729bd4d23852f9f61a2700988f0db1624572ecb","index.html":"043a2b96bc09dd7d126b0c1b0729bd4d23852f9f61a2700988f0db1624572ecb","motor.js":"c4dae1fdd9f85687d71509f76f1d6cb57e5ba6f393e210360d869e13dd6fe5ec","app.webmanifest":"3a98b86560fb995850d37415b7a01158cebc614456beecbddbbc53149d794b16","marca.svg":"d227c4489ce5d241b7ef41c0947ac58453a107e2c751a989061708cc86bd6b6f","marca-192.png":"f320c4154a3cb805e5e4a3e5d34a83ea6cc957c5cdef80e5dbafb6649cec2465","marca-512.png":"c75c1117a11ef9a0c041b26c0d0bc3746bfe6b4438053d6c9bbb6ceaee97f0da","marca-180.png":"9c4134f79fe7f9f9c2c7dcae8313eef9d190b4e0c723c8c94b98a2ffa0b37da3","marca-logo.png":"8f611926497f85206a99a5910a3a474b4940e7e29fcb05d6130f30f6663d7c44","inter.woff2":"118792e6da2ce5de0597cf3f07777518fe9f54f73ef05a61da1c68976a8d09d1"};
+const CACHE = 'schmidt-3-5.4.1-ebd6281472';
+const VERSION = '5.4.1';
+const ASSETS = {"./":"ebd6281472dd645034e0b2351eb4a4e2531bdf56f79a40e3ed5c91cd668ebdee","index.html":"ebd6281472dd645034e0b2351eb4a4e2531bdf56f79a40e3ed5c91cd668ebdee","motor.js":"145555d952b2ac5fb42cd3ce88c4b40c19d0ba070af5a2ce90255bfe7be4c1d1","app.webmanifest":"3a98b86560fb995850d37415b7a01158cebc614456beecbddbbc53149d794b16","marca.svg":"d227c4489ce5d241b7ef41c0947ac58453a107e2c751a989061708cc86bd6b6f","marca-192.png":"f320c4154a3cb805e5e4a3e5d34a83ea6cc957c5cdef80e5dbafb6649cec2465","marca-512.png":"c75c1117a11ef9a0c041b26c0d0bc3746bfe6b4438053d6c9bbb6ceaee97f0da","marca-180.png":"9c4134f79fe7f9f9c2c7dcae8313eef9d190b4e0c723c8c94b98a2ffa0b37da3","marca-logo.png":"8f611926497f85206a99a5910a3a474b4940e7e29fcb05d6130f30f6663d7c44","inter.woff2":"118792e6da2ce5de0597cf3f07777518fe9f54f73ef05a61da1c68976a8d09d1"};
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);

@@ -234,7 +234,9 @@ export function mapMarkup(field, sc, w, h, opts = {}) {
   // 3.3 (G2) · régua: linha entre dois pontos tocados e a distância no meio (fundo do lote atrás do número)
   if (ruler) {
     const [a, b] = [XY(ruler.a[0], ruler.a[1]), XY(ruler.b[0], ruler.b[1])], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-    s += `<path class="rul" d="M${f1(a[0])},${f1(a[1])}L${f1(b[0])},${f1(b[1])}"/><text class="rul-t" x="${f1(mx)}" y="${f1(my - 8)}" text-anchor="middle">${num(ruler.m)} m</text>`;
+    const label = num(ruler.m) + ' m', half = measure(label, FONTS.sel).w / 2 + 6;
+    const tx = Math.max(half, Math.min(w - half, mx)), ty = Math.max(20, Math.min(h - under - 10, my - 8));
+    s += `<path class="rul" d="M${f1(a[0])},${f1(a[1])}L${f1(b[0])},${f1(b[1])}"/><text class="rul-t" x="${f1(tx)}" y="${f1(ty)}" text-anchor="middle">${label}</text>`;
   }
   if (pos) {
     const [px, py] = XY(pos.x, pos.y), acc = Math.max(6, pos.accuracyM * kk);
@@ -244,7 +246,7 @@ export function mapMarkup(field, sc, w, h, opts = {}) {
     if (Number.isFinite(heading)) s += `<path class="cone" transform="translate(${f1(px)} ${f1(py)}) rotate(${(Number(heading) - rot).toFixed(0)})" d="M0 0L-11 -26A28 28 0 0 1 11 -26Z"/>`;
     s += `<circle class="me" cx="${f1(px)}" cy="${f1(py)}" r="7"/>`;
   }
-  s += `<g class="scale" transform="translate(14 ${h - 14 - under})"><path d="M0 -6V0H${f1(L)}V-6"/><text x="0" y="-10">${num(len)} m</text></g>`;
+  s += `<g class="scale" transform="translate(14 ${h - 14 - under})"><path d="M0 -6V0H${f1(L)}V-6M${(L/2).toFixed(1)} 0v-4"/><text x="0" y="-10">${num(len)} m</text></g>`;
   s += `<g class="north" transform="translate(${w - 18} 16)${rot ? ` rotate(${-rot} 0 22)` : ''}"><text x="0" y="8">N</text><path d="M0 14V30M-4 19L0 14L4 19"/></g>`;
   if (sat) s += `<text class="satcredit" x="${w - 8}" y="${h - 8 - under}">Imagem: ${esc(sat.credit)}</text>`;
   return s + '</svg>';

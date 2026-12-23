@@ -1,12 +1,12 @@
 # Painel do SCHMIDT Campo
 
 Página única de entrada, para ler em 1 minuto. Atualizar a cada versão publicada.
-Atualizado em 22/12/2026.
+Atualizado em 23/12/2026.
 
 ## Estado
 - **No ar (conferido antes do PR):** 5.3.0 (https://jhsilvamenezes-netizen.github.io/schmidt-campo/). Os hashes de `index.html`,
   `motor.js` e `sw.js` devem bater com `VERSAO.json` da versão publicada.
-- **Candidata:** 5.4.0, aguarda revisão visual do proprietário; não publicar até aprovação e CI verde.
+- **Candidata:** 5.4.1, aguarda revisão visual do proprietário; não publicar até aprovação e CI verde.
 - **Design:** 4.0 é o único (o visual anterior saiu na 4.2.0).
 - **Transição completa (código, lógica, testes, CI, respostas):** `docs/TRANSICAO.md`.
 - **Guardas automáticas no CI:**
