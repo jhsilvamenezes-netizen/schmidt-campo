@@ -116,7 +116,8 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
   function done(id, rec, p) {
     recCache.set(id, rec); memo = null;
     for (const fn of p.fns) fn(rec);
-    if (ui.key === p.key) render();
+    // O retorno de uma troca de regra pode já ter redesenhado o plano final.
+    if (ui.key === p.key && !memo) render();
   }
   function recFor(field, base, key = ui.key) {
     const id = recId(base, key);

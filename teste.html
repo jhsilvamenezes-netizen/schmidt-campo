@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-yf7V9P64SBiuFtH005EJ1yqAsbn/0uXIWW12+lAbQws=' 'sha256-2C4u5BKHJt3HdZUyRoQww0XIIih+nXHnxfGgJRFl95w='; style-src 'sha256-DENHSVZSNxBvFvl2e/ZYAQgCKFQQEdxZGEJu0IVllpw='; img-src 'self' data: blob: https://services.arcgisonline.com; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-yf7V9P64SBiuFtH005EJ1yqAsbn/0uXIWW12+lAbQws=' 'sha256-YMpXz6NKYJ3oBaVcbdfrYeKhXLNJsSHb34rejR2kPdw='; style-src 'sha256-DENHSVZSNxBvFvl2e/ZYAQgCKFQQEdxZGEJu0IVllpw='; img-src 'self' https://raw.githubusercontent.com/jhsilvamenezes-netizen/schmidt-campo/ data: blob: https://services.arcgisonline.com; connect-src 'self'; worker-src 'self'; manifest-src 'self' https://raw.githubusercontent.com/jhsilvamenezes-netizen/schmidt-campo/; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#023628" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#01261c" media="(prefers-color-scheme: dark)">
 <title>Teste 5.4.1 · SCHMIDT CAMPO</title>
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="marca.svg"><link rel="apple-touch-icon" href="marca-180.png"><link rel="manifest" href="teste.webmanifest">
@@ -7370,7 +7370,8 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
   function done(id, rec, p) {
     recCache.set(id, rec); memo = null;
     for (const fn of p.fns) fn(rec);
-    if (ui.key === p.key) render();
+    // O retorno de uma troca de regra pode já ter redesenhado o plano final.
+    if (ui.key === p.key && !memo) render();
   }
   function recFor(field, base, key = ui.key) {
     const id = recId(base, key);
