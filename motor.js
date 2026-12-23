@@ -3551,15 +3551,15 @@ function* balanceSteps(field, base, rec) {
 function* tracksSteps(field, base, cp, n, { equal = true } = {}) {
   const fallback = { ...base, ...cp, trackMode: 'quantidade', trackCount: n, trackPhaseM: 0, alignToBoom: true, selectionMode: 'todos', pointMode: 'total', totalPoints: null };
   const now = Number.isFinite(cp?.trackSpacingM) && cp.trackMode === 'espacamento' ? cp.trackSpacingM : null;
-  let n0 = 0; try { n0 = planScenario(field, { ...base, ...cp }, deps).selected.length; } catch { n0 = 0; }
+  let origin; try { origin = planScenario(field, { ...base, ...cp }, deps); } catch { return fallback; }
+  const n0 = origin.selected.length, minPts = origin.minPoints;
   if (!now || !n0) return fallback;
   // 5.2 · sem "tiro-retalho" (tiro com menos de 40% do comprimento mediano, num canto do lote) e, com mais tiros que o
   // recomendado, o mesmo número de pontos em cada tiro: os pontos formam colunas (com 2 e 3 por tiro misturados ficavam
   // desencontrados). O total nunca fica abaixo do mínimo da regra.
-  let minPts = 0; try { minPts = planScenario(field, { ...base, ...cp }, deps).minPoints; } catch { minPts = 0; }
   const per = equal && n > n0 && minPts ? { pointMode: 'por_tiro', pointsPerTrack: Math.ceil(minPts / n) } : { pointMode: 'total', totalPoints: null };
   const slivers = (/** @type {any} */ sc) => { const L = sc.trackRows.map((/** @type {any} */ r) => r.lengthM).sort((a, b) => a - b), med = L[L.length >> 1] || 0; return L.filter(x => x < 0.4 * med).length; };
-  const k0 = Math.round((now / BOOM) * (n0 / n)), score = (/** @type {any} */ c) => [Number(c.bf === 0), c.sl, -c.bf, c.ones, c.worst, c.cv];
+  const k0 = Math.round((now / BOOM) * (n0 / n)), score = (/** @type {any} */ c) => [Number(c.bf === 0), c.sl, -c.bf, c.ones, c.worst, c.p95, c.cv, c.km, c.sc.samples.length];
   /** @type {any} */ let best = null;
   for (let k = Math.max(1, k0 - 3); k <= k0 + 3; k++) for (let ph = 0; ph < k; ph++) {
     const params = { ...base, ...cp, trackMode: 'espacamento', trackSpacingM: Math.round((k * BOOM + 0.01) * 100) / 100, trackPhaseM: Math.round(ph * BOOM * 100) / 100, selectionMode: 'todos', totalPoints: null, ...per };
@@ -3628,7 +3628,7 @@ function checks(sc, blind) {
 function figures(sc) {
   const gaps = sc.trackRows.filter(r => r.n > 1 && r.medianGapM).map(r => r.medianGapM);
   return { pontos: sc.samples.length, tiros: sc.selected.length, entreTiros: sc.deltaM ? `${num(sc.deltaM)} m` : '—',
-    entrePontos: gaps.length ? `${range(Math.min(...gaps), Math.max(...gaps))} m` : '—', p95: sc.coverage.p95 == null ? '—' : `< ${num(sc.coverage.p95)} m`,
+    entrePontos: gaps.length ? `${range(Math.min(...gaps), Math.max(...gaps))} m` : '—', p95: sc.coverage.p95 == null ? '—' : `≤ ${num(Math.ceil(sc.coverage.p95))} m`,
     caminhada: `${km(sc.route.totalEstimatedM)} km` };
 }
 
@@ -3793,6 +3793,18 @@ function minimaxEdits(field, params, edits = null, { maxEvals = 1200, minBorderM
   // Acabamento opcional, apenas com ganho real e sem perder cobertura ou uniformidade.
   refining = true;
   if (improved) pass(st => st.worst < cur.worst - 1 && st.cv <= cur.cv, [10, 5]);
+  // Refinamento final restrito aos pontos das células mais distantes.
+  // Não sacrifica P95, borda mínima nem a uniformidade para reduzir o vazio.
+  if (samples.length <= 60 && evals < maxEvals) {
+    const limit = Math.min(maxEvals, evals + 48);
+    const critical = new Set();
+    const cells = exactCoverage(field.geom, samples).cells;
+    cells.forEach((cell, i) => {
+      const p = samples[i];
+      if (cell.rings.some(r => r.some(([x,y]) => Math.hypot(x-p.x,y-p.y) >= cur.worst - 0.01))) critical.add(p.id);
+    });
+    pass((st, edge) => edge >= cur.border && st.worst < cur.worst - 0.25 && st.cv <= cur.cv, [12,6,3,1], p => evals < limit && critical.has(p.id));
+  }
   if (!improved) return { edits: null, before: start, after: cur, evals };
   const out = samples.map(q => ({ id: q.id, x: q.x, y: q.y, unitId: q.unitId, s: q.s, manual: false, offTrack: false }));
   return { edits: { signature: paramsSignature(sc.params), samples: out }, before: start, after: cur, evals };
@@ -3896,10 +3908,12 @@ function planIssue(field, sc) {
   if (borderStats(field, sc).minM < BORDA_MIN_M) return 'Há ponto a menos de 15 m da borda. Ajuste os tiros ou use o recomendado.';
   return null;
 }
-const tryCache = new Map();
+const tryCaches = new WeakMap();
 function tryPlan(field, params, edits) {
   // 5.0 · a troca de plano conferia (setParams) e depois refazia o mesmo plano para mostrar: os últimos 8 ficam guardados
   const key = `${field?.farm}|${field?.code}|${JSON.stringify(params ?? null)}|${JSON.stringify(edits ?? null)}`;
+  let tryCache = tryCaches.get(field);
+  if (!tryCache) { tryCache = new Map(); tryCaches.set(field, tryCache); }
   if (tryCache.has(key)) return tryCache.get(key);
   const { removed } = sanitizeParams(params || {});
   let r;

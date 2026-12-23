@@ -75,7 +75,7 @@ export function installMais(app) {
       ['Entre pontos', `Distância andando no mesmo tiro de um ponto ao seguinte${f ? ` (${f.entrePontos})` : ''}.`],
       ['Hectares por ponto', 'A regra: 1 ponto a cada tantos hectares, arredondando para cima. Dá o mínimo de pontos do lote.'],
       ['Tiros', 'Quantos tiros o lote terá (1 tiro por pessoa). O app recomenda; você pode escolher outro número e ele recalcula o melhor plano com esse número de tiros, sempre na passada da barra. Com mais tiros que o recomendado, cada tiro recebe o mesmo número de pontos (o total pode passar do mínimo, para ficar organizado). O rumo não muda.'],
-      ['95% do lote', `95% da área está a menos desta distância de um ponto${f ? ` (${f.p95})` : ''}. Quanto menor, melhor coberto.`],
+      ['95% do lote', `95% da área fica até esta distância de um ponto${f ? ` (${f.p95})` : ''}. Quanto menor, melhor coberto.`],
       ['Maior vazio', `O lugar do lote mais longe de qualquer ponto${a ? ` (${num(a.worstGapM)} m)` : ''}. Ligue a camada Área no mapa para ver onde fica.`],
       ['Área de cada ponto', `Parte do lote mais perto de cada ponto${a ? ` (${num(a.minHa, 1)} a ${num(a.maxHa, 1)} ha)` : ''}. Quanto mais iguais, mais equilibrada a amostragem.`],
       ['Bordadura', `Faixa junto à borda do lote feita no plantio (~${P.BORDADURA_M} m). O ideal é o ponto ficar a ${P.BORDADURA_M} m ou mais da borda; abaixo de ${P.BORDA_MIN_M} m o app alerta. Lote estreito ou irregular pode não permitir${bd ? `; aqui o ponto mais perto está a ${num(bd.minM)} m` : ''}.`],
@@ -92,7 +92,7 @@ export function installMais(app) {
     return true;
   });
   Object.assign(app.SHEETS, {
-    menu: () => app.openSheet('Mais', `<div class="brand"><img src="marca-logo.png" alt="SCHMIDT" width="88" height="88"><span><b class="wm">SCHMIDT CAMPO</b><small>Planejamento de amostragem</small><small>Versão ${app.appVersion}</small></span></div>`
+    menu: () => app.openSheet('Mais', `<div class="brand"><img src="marca-logo.png" alt="SCHMIDT" width="88" height="88"><span><b class="wm">SCHMIDT CAMPO</b><small>Planejamento de amostragem</small><small>Versão ${app.appVersion} · 23/12/2026${app.window.location.hostname === 'raw.githack.com' ? ' · Teste' : ''}</small></span></div>`
       // 3.24 · selo: o app já está guardado no celular para abrir sem sinal?
       + `<p class="ck${app.offline?.state === 'pronto' ? '' : ' alerta'}" data-offline="${esc(app.offline?.state || 'sem')}">${esc(offlineText(app.offline?.state || 'sem'))}</p>`
       // 4.2 · só o que a equipe usa: glossário, dados do lote, como foi calculado e todos os lotes

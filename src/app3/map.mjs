@@ -215,7 +215,7 @@ export function mapMarkup(field, sc, w, h, opts = {}) {
     s += labels;
     for (const p of (selected ? [...sc.samples.filter(q=>q.id!==selected), ...sc.samples.filter(q=>q.id===selected)] : sc.samples)) {
       const [x, y] = scr.get(p.id);
-      s += `<g class="pt${p.offTrack ? ' off' : ''}${p.id === selected ? ' sel' : ''}" data-pt="${p.id}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${r}"/>${r >= 8.5 || p.id === selected ? `<text x="${f1(x)}" y="${f1(y + numY)}">${p.number ?? ''}</text>` : ''}</g>`;
+      s += `<g class="pt${p.offTrack ? ' off' : ''}${p.id === selected ? ' sel' : ''}" data-pt="${p.id}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${p.id === selected ? Math.max(r,p.number>=100?15:12) : r}"/>${r >= (p.number>=100?13:8.5) || p.id === selected ? `<text x="${f1(x)}" y="${f1(y + numY)}">${p.number ?? ''}</text>` : ''}</g>`;
     }
   }
   s += top;

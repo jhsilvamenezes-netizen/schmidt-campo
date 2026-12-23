@@ -38,7 +38,7 @@ try {
       assert.equal(m.h, false, `${colorScheme} ${v}: rolagem lateral`);
     }
     await p.click('[data-tab="mapa"]');
-    assert.match(await p.textContent('.sheet'), /24 pontos.*5 tiros.*< 261 m.*12,7 km/s);
+    assert.match(await p.textContent('.sheet'), /24 pontos.*5 tiros.*95% do lote até 262 m.*12,7 km/s);
     // legenda do mapa (como na 2.5): medidas com a marca da cor do desenho
     // 3.8: sem quadro fixo sobre o mapa; as medidas ficam no painel de camadas (botão no canto) e no Plano
     assert.equal(await p.locator('[data-map="full"] .leg').count(), 0);

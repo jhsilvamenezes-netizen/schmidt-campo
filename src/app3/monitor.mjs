@@ -176,6 +176,10 @@ function guideModelCore(route, sc, field, pos, now, session, opts = {}) {
   if (!pos) return { state: 'wait', title: 'Aguardando o GPS', info: 'Fique a céu aberto. A seta aparece com a primeira posição.' };
   const ageMs = now - pos.at, key = `${field.farm}|${field.code}|${sc.signature}|${route.trackId}|${route.flipped}`;
   const state = schmidtGuideSession(session, key);
+  if (session.resumeIds) {
+    state.observed = new Set(session.resumeIds);
+    delete session.resumeIds;
+  }
   const g = /** @type {any} */ (guide(route, { ...pos, ageMs, guideState: state }, NONE, monitor, schmidtGuideNextPoint));
   if (g.done) return { state: 'done', title: 'Tiro sem pontos à frente' };
   const n = g.next, label = `Ponto ${n.seq} de ${route.nPoints}`, warn = [];

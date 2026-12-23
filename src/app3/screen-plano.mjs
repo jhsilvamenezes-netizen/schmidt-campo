@@ -18,9 +18,14 @@ export function installPlano(app) {
   app.hint = () => {
     const k = app.hintKey(); if (!k || !improver) return null;
     const h = hints.get(k);
-    if (!h) { const id = ++seq; hints.set(k, { id, r: undefined }); improver.postMessage({ kind: 'improve', id, field: app.cur.field, params: app.cur.params, edits: app.saved().editsByField?.[app.ui.key] ?? null, people: app.people() }); return null; }
+    if (!h) { if (hints.size >= 16) hints.delete(hints.keys().next().value); const id = ++seq; hints.set(k, { id, r: undefined }); improver.postMessage({ kind: 'improve', id, field: app.cur.field, params: app.cur.params, edits: app.saved().editsByField?.[app.ui.key] ?? null, people: app.people() }); return null; }
     const pl = h.plus, plus = pl ? { reason: pl.reason, text: [pl.reason === 'meio' && pl.after.mid < pl.before.mid && 'sem tiro de 1 ponto no meio do lote',pl.after.worst < pl.before.worst - 1 && `maior vazio ${num(pl.before.worst)} → ${num(pl.after.worst)} m`, pl.after.p95 < pl.before.p95 - 1 && `95% ${num(pl.before.p95)} → ${num(pl.after.p95)} m`].filter(Boolean).join(' · '), n: pl.after.n } : null;
     const r = h.r, parts = r?.edits ? [r.after.worst < r.before.worst - 1 && `maior vazio ${num(r.before.worst)} → ${num(r.after.worst)} m`, r.after.cv < r.before.cv - 0.004 && 'áreas por ponto mais iguais'].filter(Boolean) : [];
+    if (parts.length && r) {
+      if (r.after.p95 > r.before.p95 + 0.05) parts.push(`95%: ${num(r.before.p95,1)} → ${num(r.after.p95,1)} m`);
+      if (r.after.cv > r.before.cv + 0.0001) parts.push('áreas menos uniformes');
+      if (r.after.border < r.before.border - 0.1) parts.push(`borda: ${num(r.before.border,1)} → ${num(r.after.border,1)} m`);
+    }
     return parts.length || plus ? { text: parts.join(' · '), r: parts.length ? r : null, plus } : null;
   };
   app.clicks.push(t => {
@@ -75,7 +80,7 @@ export function installPlano(app) {
         const run = () => {
           if (!still()) return;
           const t0 = Date.now(); let r = steps.next();
-          while (!r.done && Date.now() - t0 < 25) r = steps.next();
+          while (!r.done && Date.now() - t0 < 12) r = steps.next();
           if (!r.done) { setTimeout(run, 0); return; }
           app.setParams(r.value, msg, null);
         };
@@ -95,7 +100,7 @@ export function installPlano(app) {
       const run = () => {
         if (token !== tirosSeq || app.ui.key !== key || JSON.stringify(app.saved().paramsByField?.[key]) !== savedParams || app.cur.block) return;
         const t0 = Date.now(); let r = steps.next();
-        while (!r.done && Date.now() - t0 < 25) r = steps.next();
+        while (!r.done && Date.now() - t0 < 12) r = steps.next();
         if (!r.done) { setTimeout(run, 0); return; }
         const per = r.value.pointMode === 'por_tiro' ? Math.ceil(Math.max(1, cur.sc.minPoints) / v) : null;
         if (!app.setParams(r.value, `${plural(v, 'tiro', 'tiros')}${per ? ` · ${per} pontos em cada` : ''}, escolhido`, null)) return;
@@ -115,7 +120,8 @@ export function installPlano(app) {
     // 3.2 · minimax: desliza os pontos no próprio tiro para encurtar o maior vazio (sem piorar o resto); com Desfazer
     minimax() {
       const cur = app.cur, edits = app.saved().editsByField?.[app.ui.key] ?? null, ready = hints.get(app.hintKey())?.r;
-      const r = ready !== undefined && ready !== null ? ready : P.minimaxEdits(cur.field, cur.params, edits);
+      if (improver && ready === undefined) { app.hint(); app.toast('Calculando a distribuição…'); return; }
+      const r = ready ?? (improver ? {} : P.minimaxEdits(cur.field, cur.params, edits));
       if (!r.edits) { app.toast('Nenhuma melhoria encontrada dentro dos limites de cobertura.'); return; }
       const parts = [r.after.worst < r.before.worst - 1 && `maior vazio ${num(r.before.worst)} → ${num(r.after.worst)} m`,
         r.after.cv < r.before.cv - 0.004 && `áreas ${num(r.before.cv * 100)} → ${num(r.after.cv * 100)}% de variação`].filter(Boolean);

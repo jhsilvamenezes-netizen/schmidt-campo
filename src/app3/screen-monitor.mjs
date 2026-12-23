@@ -10,6 +10,20 @@ export function installMonitor(app) {
   /** Guia: tiro, sentido, GPS ligado, última posição, memória da sessão, trava de tela. */
   /** @type {any} */ const mon = { mode: 'pe', modeN: 0, voice: false, follow: true, up: 'rumo', course: null, heading: null, compass: false, compassAt: 0, trackId: null, flipped: false, active: false, watchId: null, pos: null, session: {}, wake: null, arrivedId: null, ticker: 0 };
 
+  // Só a passagem pela rota. Nunca persiste posição do aparelho ou confirmação de coleta.
+  const bookmark = 'schmidt.guia.541.' + window.location.pathname;
+  const planId = sc => JSON.stringify([ui.key,sc.samples.map(p=>[p.id,p.x,p.y,p.trackId])]);
+  function readResume(sc) {
+    try {
+      const v = JSON.parse(app.storage.getItem(bookmark));
+      if (v?.plan !== planId(sc) || !Array.isArray(v.ids) || !v.ids.length ||
+          !(Date.now() >= v.at && Date.now()-v.at < 12*3600000) ||
+          !sc.selected.some(t=>t.id===v.track)) return null;
+      const route = routeFor(sc,app.cur.field,v.track,!!v.flip);
+      if (!route || v.ids.length >= route.nPoints || !v.ids.every(id=>route.points.some(p=>p.id===id))) return null;
+      return v;
+    } catch { return null; }
+  }
   function monitorData() {
     const cur = app.cur, sc = cur.sc;
     const tracks = sc.selected.filter(t => sc.units.some(u => u.trackId === t.id)).map(t => ({ id: t.id, person: null }));
@@ -37,7 +51,21 @@ export function installMonitor(app) {
       const id = order[i + 1] ?? null, t = tracks.find(x => x.id === id);
       if (t) nextTrack = t;
     }
-    return { nextTrack, mode: mon.pos ? (Date.now() - mon.pos.at > 5000 ? 'pe' : mon.pos.mode ?? null) : null, speed: mon.pos ? (Date.now() - mon.pos.at > 5000 ? 0 : mon.pos.speedMps ?? null) : null, lot: cur.field.code, acc: mon.pos?.accuracyM ?? null, tracks, trackId: mon.trackId, flipped: mon.flipped, autoDir: !!mon.autoDir && !mon.manualDir, active: mon.active, model, heading: mon.heading, voice: mon.voice, canSpeak: !!window.speechSynthesis, steps: route?.instructions || [], target: model?.next?.id ?? null };
+    const observed = mon.session.guideSelection?.observed;
+    if (mon.active && route && model?.state === 'arrived' && observed?.size) {
+      try {
+        const value = {plan:planId(sc), track:mon.trackId, flip:mon.flipped, ids:[...observed]};
+        const sig = JSON.stringify(value);
+        if (sig !== mon.lastBookmark && app.session.canWrite()) {
+          app.storage.setItem(bookmark, JSON.stringify({...value,at:Date.now()}));
+          mon.lastBookmark = sig;
+        }
+      } catch { /* guia segue sem armazenamento */ }
+    }
+    const v = mon.active ? null : readResume(sc), row = sc.trackRows.find(r=>r.trackId===mon.trackId);
+    return { resume:v ? `${v.track} · ${v.ids.length} ${v.ids.length===1?'passagem':'passagens'}` : '',
+      trackSummary:row ? `${row.n} ${row.n===1?'ponto':'pontos'} · ${Math.round(row.lengthM)} m` : '',
+      nextTrack, mode: mon.pos ? (Date.now() - mon.pos.at > 5000 ? 'pe' : mon.pos.mode ?? null) : null, speed: mon.pos ? (Date.now() - mon.pos.at > 5000 ? 0 : mon.pos.speedMps ?? null) : null, lot: cur.field.code, acc: mon.pos?.accuracyM ?? null, tracks, trackId: mon.trackId, flipped: mon.flipped, autoDir: !!mon.autoDir && !mon.manualDir, active: mon.active, model, heading: mon.heading, voice: mon.voice, canSpeak: !!window.speechSynthesis, steps: route?.instructions || [], target: model?.next?.id ?? null };
   }
   let wakeGeneration = 0, gpsGeneration = 0;
   async function keepAwake(on) {
@@ -95,7 +123,7 @@ export function installMonitor(app) {
       if (err.code === 1) { gpsStop(); app.toast('Permita a localização para usar a guia.'); } else if (!mon.pos) app.toast('Sem sinal do GPS ainda: fique a céu aberto.'); }, { enableHighAccuracy: true, maximumAge: 0 });
   }
   function unwatch() { gpsGeneration++; if (mon.watchId !== null) window.navigator.geolocation?.clearWatch(mon.watchId); mon.watchId = null; }
-  function gpsStart() {
+  function gpsStart(resume = /** @type {any} */ (null)) {
     if (!window.navigator.geolocation) { app.toast('Este aparelho não oferece GPS ao navegador.'); return; }
     const issue = planIssue(app.cur.field, app.cur.sc);
     if (issue) { app.toast(issue); return; }
@@ -103,6 +131,12 @@ export function installMonitor(app) {
     if (mon.active) return;
     mon.mode = 'pe'; mon.modeN = 0; mon.course = null; mon.bandKey = null; mon.band = null; mon.offWarned = false;
     mon.active = true; mon.pos = null; mon.kf = null; mon.lastFixAt = 0; mon.unsaved = mon.unsaved || 0; mon.session = {}; mon.startedTrack = false; mon.reachedEntry = false; mon.arrivedId = null; mon.nearId = null; mon.stopId = null; mon.hist = [];
+    mon.lastBookmark = null;
+    if (resume) {
+      mon.trackId = resume.track; mon.flipped = !!resume.flip; mon.startedTrack = true;
+      mon.manualDir = true; mon.autoDir = false;
+      mon.session.resumeIds = resume.ids;
+    }
     watch(); compassOn(); keepAwake(true);
     // 4.0-e · na guia a tela fica em pé (só onde o aparelho deixa: app instalado/tela cheia; senão nada muda)
     if (app.isDesign4?.()) { try { window.screen?.orientation?.lock?.('portrait')?.catch?.(() => {}); } catch { /* sem trava */ } } clearInterval(mon.ticker); mon.ticker = setInterval(() => { if (!document.hidden && mon.active && ui.view === 'monitorar') app.render(); }, 5000);
@@ -154,6 +188,7 @@ export function installMonitor(app) {
       app.download(toGPX([route], cur.field, cur.sc, app.appVersion), `${name}.gpx`, 'application/gpx+xml'); app.toast(`GPX do ${mon.trackId} baixado.`);
     },
     'gps-start': () => gpsStart(),
+    'gps-resume': () => { const v = readResume(app.cur.sc); if (v) gpsStart(v); else app.render(); },
     'gps-stop': () => gpsStop(),
     voice: () => { mon.voice = !mon.voice; if (mon.voice) say('Voz ligada.'); app.render(); },
     follow: () => { mon.follow = !mon.follow; app.drawMaps(); },

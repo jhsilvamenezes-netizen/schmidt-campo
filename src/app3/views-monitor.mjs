@@ -4,10 +4,10 @@ import { GRAB } from './views.mjs';
 
 
 /** Guia por GPS: escolha do tiro, seta, distância e avisos. Sem marcação de coleta. */
-export function monitorView({ mode = /** @type {string|null} */ (null), nextTrack = /** @type {any} */ (null), speed = /** @type {number|null} */ (null), lot = '', acc = null, tracks, trackId, flipped, autoDir = false, active, model, steps, heading = null, voice = false, canSpeak = false }) {
+export function monitorView({ mode = /** @type {string|null} */ (null), nextTrack = /** @type {any} */ (null), speed = /** @type {number|null} */ (null), lot = '', resume = '', trackSummary = '', acc = null, tracks, trackId, flipped, autoDir = false, active, model, steps, heading = null, voice = false, canSpeak = false }) {
   const pick = `<div class="chips" role="group" aria-label="Tiro">${tracks.map(t => `<button class="chipb${t.id === trackId ? ' on' : ''}" data-track="${esc(t.id)}" aria-pressed="${t.id === trackId}">${esc(t.id)}${t.person ? `<small>${esc(t.person)}</small>` : ''}</button>`).join('')}</div>`;
-  const head = `<section class="card"><h2 class="h">Tiro</h2>${pick}<div class="row-sb"><p class="mu">Sentido: ${autoDir ? 'pela ponta mais perto' : flipped ? 'invertido' : 'do plano'}</p><button class="link" data-act="flip">Inverter</button></div></section>`;
-  if (!active) return `<div class="map sm" data-map="guide"></div><div class="scroll">${GRAB}${head}<button class="btn p" data-act="gps-start">Iniciar guia</button>
+  const head = `<section class="card"><div class="row-sb"><h2 class="h">Tiro</h2><b class="mu sm">${esc(trackSummary)}</b></div>${pick}<div class="row-sb"><p class="mu">Sentido: ${autoDir ? 'pela ponta mais perto' : flipped ? 'invertido' : 'do plano'}</p><button class="link" data-act="flip">Inverter</button></div></section>`;
+  if (!active) return `<div class="map sm" data-map="guide"></div><div class="scroll">${GRAB}${head}${resume ? `<button class="btn" data-act="gps-resume">Retomar ${esc(resume)}</button>` : ''}<button class="btn p" data-act="gps-start">Iniciar guia</button>
 <details class="card fold list" data-k="semguia"><summary class="sumc"><span class="x"><b>Sem o guia</b><small class="sub">GPX para outro app ou roteiro a pé</small></span></summary><button class="lnk" data-act="gpx-track"><span>GPX do ${esc(trackId || 'tiro')}<small>para outro app de GPS</small></span></button>
 <details class="ex trk"><summary class="sumc">Roteiro sem GPS</summary>${steps.map(t => `<p>${esc(t)}</p>`).join('')}</details></details></div>`;
   const cur = tracks.find(t => t.id === trackId), m = model;

@@ -1,5 +1,6 @@
 // Cache íntegro por versão. Não instala um conjunto misturado do CDN.
-const CACHE = '__SCHMIDT_CACHE__';
+const PREFIX = 'schmidt-scope:' + encodeURIComponent(self.registration.scope) + ':';
+const CACHE = PREFIX + '__SCHMIDT_CACHE__';
 const VERSION = '__SCHMIDT_VERSION__';
 const ASSETS = __SCHMIDT_ASSETS__;
 self.addEventListener('install', event => {
@@ -19,7 +20,7 @@ self.addEventListener('install', event => {
   })());
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('schmidt-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener('message', event => {
   if (event.data?.type === 'schmidt-atualizar') self.skipWaiting();

@@ -302,7 +302,7 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
     const d = drag; drag = null; if (!d.moved) return;
     if (!d.sheet.isConnected) d.sheet = $('.map.sm+.scroll') || d.sheet;
     const h = d.sheet.getBoundingClientRect().height, v = (d.y0 - e.clientY) / Math.max(1, performance.now() - d.t0); // px/ms, + = para cima
-    const targets = { baixa: 0.34 * d.H, meia: 0.56 * d.H, cheia: d.H - 8 };
+    const targets = { baixa: 0.34 * d.H, meia: 0.51 * d.H, cheia: d.H - 8 };
     let pick = Object.entries(targets).sort((a, b) => Math.abs(a[1] - h) - Math.abs(b[1] - h))[0][0];
     if (Math.abs(v) > 0.6) pick = SNAPS[Math.max(0, Math.min(2, SNAPS.indexOf(app.snap) + (v > 0 ? 1 : -1)))]; // gesto rápido: próxima altura
     d.sheet.style.removeProperty('height'); app.snap = pick; applySnap(); afterSnap();

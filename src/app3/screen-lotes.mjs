@@ -118,7 +118,7 @@ export function installLotes(app) {
     const sel = f.farm === farm ? `<section class="card hero"><div class="row-sb"><div class="hid"><p class="eyebrow">Lote em uso</p><p class="big">${esc(f.code)} <span>· ${num(f.areaOfficialHa, 1)} ha</span></p>`
       + `<p class="cv">${V.cultTag(cult(ui.key))}<span>${V.variety(cult(ui.key))}</span></p>${V.second(cult(ui.key))}</div>${thumb(ui.key)}</div>`
       + (r ? `<div class="m3"><div class="m"><small>Pontos</small><b>${num(r.pontos)}</b></div><div class="m"><small>Tiros</small><b>${num(r.tiros)}</b></div>`
-        + `<button class="m" data-term="95% do lote"><small>95% do lote</small> <b>${num(r.p95)} m</b></button></div>` : '<p class="mu"><span class="sk">Calculando o plano…</span></p>')
+        + `<button class="m" data-term="95% do lote"><small>95% do lote</small> <b>${num(Math.ceil(r.p95))} m</b></button></div>` : '<p class="mu"><span class="sk">Calculando o plano…</span></p>')
       + '<div class="two"><button class="btn p" data-go="mapa">Abrir no mapa</button><button class="btn" data-go="plano">Plano</button></div></section>' : '';
     return `<div class="map sm farm" data-farm></div><div class="scroll">${V.GRAB}<div class="farm-choice">${seg}</div>${sel}<section class="card"><h2 class="h">Fazenda</h2><div data-tot>${totals(ks)}</div></section>
 <section class="card list"><h2 class="h">Lotes</h2><div data-rows>${ks.map(rowHtml).join('')}</div></section></div>`;

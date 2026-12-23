@@ -122,6 +122,11 @@ try {
     for (const pt of r1.points) {
       const [lon, lat] = localToLonLat(pt.x, pt.y, f.centroidUTM); await ctx.setGeolocation({ longitude: lon, latitude: lat, accuracy: 5 });
       await p.waitForFunction(n => new RegExp(`Chegou ao ponto ${n} de`).test(document.querySelector('.gsheet')?.textContent || ''), pt.seq, { timeout: 15000 });
+      if (pt.seq === 1 && r1.nPoints > 1) {
+        await p.reload(); await p.click('[data-tab="monitorar"]');
+        await p.click('[data-act="gps-resume"]', {timeout:5000});
+        await p.waitForFunction(()=>document.querySelector('.guide .cnt')?.textContent.startsWith('1/'));
+      }
       if (pt.seq < r1.nPoints) assert.equal(await p.locator('[data-act="next-track"]').count(), 0, 'só no fim do tiro');
     }
     assert.match(await p.textContent('[data-act="next-track"]'), new RegExp(`Próximo tiro: ${want}\\b`));
