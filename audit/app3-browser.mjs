@@ -104,7 +104,7 @@ try {
     await p.mouse.click(pt.x + pt.width / 2, pt.y + pt.height / 2); await p.waitForSelector('.bal');
     assert.match(await p.textContent('.bal'), /Ponto \d+ · T\d/);
     // 3.3 · régua: com um ponto escolhido, tocar em outro mostra a distância em linha reta
-    await p.waitForTimeout(400); const pt2 = await p.locator('.map-svg .pt').last().boundingBox();
+    await p.waitForTimeout(400); const pt2 = await p.locator('.map-svg .pt:not(.sel)').last().boundingBox();
     await p.mouse.click(pt2.x + pt2.width / 2, pt2.y + pt2.height / 2); await p.waitForSelector('.map-svg .rul');
     assert.match(await p.textContent('.bal'), /^[\d.]+ m\s*do ponto \d+ ao ponto \d+/);
     await p.waitForTimeout(400); await p.mouse.click(box.x + 8, box.y + box.height - 90); await p.waitForFunction(() => !document.querySelector('.map-svg .rul'));
