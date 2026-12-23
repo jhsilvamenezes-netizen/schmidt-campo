@@ -94,7 +94,7 @@ export function installMapa(app) {
       const ra = full && selectedPt && rulerPt ? cur.sc.samples.find(p => p.id === selectedPt) : null, rb = ra ? cur.sc.samples.find(p => p.id === rulerPt) : null;
       const ruler = ra && rb ? { a: [ra.x, ra.y], b: [rb.x, rb.y], m: Math.hypot(ra.x - rb.x, ra.y - rb.y), na: ra.number, nb: rb.number } : null;
       const bd = full ? P.borderStats(cur.field, cur.sc) : null;
-      const opts = full ? { measure, ruler, grid: layers.grade, border: layers.borda && bd ? { ends: bd.ends, min: P.BORDADURA_M, low: P.BORDA_MIN_M } : null, pos: here, to: w ? [w.point.x, w.point.y] : null, focus: here && w && views.full === ID ? [[here.x, here.y], [w.point.x, w.point.y]] : null, pad: { t: info || ruler || w || selTrack ? 116 : 44, r: 64, b: 56, l: 36 }, measures: layers.medidas, areas: layers.areas ? areas : null, info,
+      const opts = full ? { measure, ruler, grid: layers.grade, border: layers.borda && bd ? { ends: bd.ends.some(e => e.id === bd.min.id) ? bd.ends : [bd.min, ...bd.ends], min: P.BORDADURA_M, low: P.BORDA_MIN_M } : null, pos: here, to: w ? [w.point.x, w.point.y] : null, focus: here && w && views.full === ID ? [[here.x, here.y], [w.point.x, w.point.y]] : null, pad: { t: info || ruler || w || selTrack ? 116 : 44, r: 64, b: 56, l: 36 }, measures: layers.medidas, areas: layers.areas ? areas : null, info,
         reserve: [...(info || ruler || w || selTrack ? [[0, 0, Math.min(W - 40, 330), 104]] : []), [W - 60, H - 170, W, H]] } : { pad: 22, grid: layers.grade };
       // 4.0-c · com a folha por cima do mapa inteiro, a faixa coberta é a altura da folha
       const sheet4 = app.isDesign4?.() && el.classList.contains('sm') && el.nextElementSibling?.classList.contains('scroll') ? el.nextElementSibling.getBoundingClientRect().height : 0;
@@ -127,7 +127,7 @@ export function installMapa(app) {
           if (!svg || !d || !v) { requestAnimationFrame(drawMaps); return; }
           const r = v.k / d.k; svg.style.transformOrigin = '0 0'; svg.style.transform = `translate(${v.x - r * d.x}px,${v.y - r * d.y}px) scale(${r})`;
         };
-        attachGestures(el, { minK: k2 === 'guide' ? 0.25 : 1, onPreview: preview, getView: () => (fk() ? views.follow : views[k2]), setView: v => { if (fk()) views.follow = { k: v.k, x: 0, y: 0 }; else views[k2] = v; }, onChange: () => requestAnimationFrame(drawMaps),
+        attachGestures(el, { minK: k2 === 'guide' ? 0.25 : 1, onPreview: preview, getView: () => (fk() ? views.follow : views[k2]), setView: v => { if (fk()) views.follow = { k: v.k, x: 0, y: 0 }; else views[k2] = v; }, onChange: () => app.requestDraw(),
           onTap: target => {
             if (target.closest?.('.lpanel')) return; // toque dentro do painel não mexe no mapa
             const t = target.closest?.('[data-pt]'), id = t ? t.dataset.pt : null, trk = !id && k2 === 'full' ? target.closest?.('[data-trk]')?.dataset.trk ?? null : null;
@@ -171,8 +171,9 @@ export function installMapa(app) {
     if (name === 'satelite' && layers.satelite) app.toast('Satélite ligado: precisa de internet para baixar a imagem do lote.');
   }
 
-  function stopHere() { if (hereWatch !== null) app.window.navigator.geolocation?.clearWatch(hereWatch); hereWatch = null; here = null; }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hereWatch !== null) stopHere(); });
+  let hereGeneration = 0;
+  function stopHere() { hereGeneration++; if (hereWatch !== null) app.window.navigator.geolocation?.clearWatch(hereWatch); hereWatch = null; here = null; }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && hereWatch !== null) { stopHere(); app.requestDraw(); } });
   app.drawMaps = drawMaps;
   // 4.2.1 · pedidos de desenho no mesmo quadro viram um só (na abertura eram 4–5 seguidos: tela, tamanho, fonte, tema).
   // Um único requestAnimationFrame: desenha antes da pintura do quadro (sem quadro vazio entre o render e o mapa).
@@ -189,13 +190,16 @@ export function installMapa(app) {
       if (!geo) { app.toast('Este aparelho não oferece GPS ao navegador.'); return; }
       app.toast('Buscando sua posição…');
       let first = true;
+      const generation = ++hereGeneration;
       hereWatch = geo.watchPosition(position => {
+        if (generation !== hereGeneration || document.hidden || app.ui.view !== 'mapa') return;
         const pos = fixToPos(position, app.cur.field, here?.at ?? 0, Date.now());
         if (!pos) { if (first) app.toast('Posição do GPS imprecisa ou antiga: tente a céu aberto.'); return; }
         here = pos; if (first) { selectedPt = null; views.full = ID; app.toast('Acompanhando sua posição. Toque em ◎ para parar.'); }
         first = false;
         if (app.ui.view === 'mapa') drawMaps();
       }, err => {
+        if (generation !== hereGeneration || document.hidden) return;
         // parado, o GPS só manda leitura quando muda: "tempo esgotado" ou "sem sinal" não param o acompanhamento;
         // só a localização negada para
         if (err.code === 1) { app.toast('Permita a localização para ver onde você está.'); stopHere(); drawMaps(); }

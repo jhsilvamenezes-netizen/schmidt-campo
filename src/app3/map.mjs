@@ -6,7 +6,7 @@
 // não é desenhado (nunca fica um em cima do outro).
 import { esc, num, plural } from './format.mjs';
 
-const NICE = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000];
+const NICE = [5, 10, 20, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000];
 /** Fonte de cada classe de texto (igual ao styles.css). Medida no próprio aparelho quando há tela (qualquer fonte de
  * celular); sem tela (Node), estimativa conservadora pela largura média do caractere. */
 // mesma família do CSS (--f): a medida dos rótulos bate com o que a tela desenha
@@ -118,7 +118,7 @@ export function mapMarkup(field, sc, w, h, opts = {}) {
   const numY = 4.2;
   for (const b of reserve) sp.boxes.push(b);
   // escala e norte ocupam o seu canto
-  const target = (w * 0.3) / kk, len = NICE.reduce((b, v) => (Math.abs(v - target) < Math.abs(b - target) ? v : b), NICE[0]), L = len * kk;
+  const target = (w * 0.3) / kk, len = NICE.filter(v => v <= target).at(-1) ?? NICE[0], L = len * kk;
   sp.boxes.push([6, h - 40 - under, 22 + Math.max(L, 48), h - 4 - under], [w - 34, 4, w - 4, 52]);
 
   let s0 = '';
@@ -163,7 +163,7 @@ export function mapMarkup(field, sc, w, h, opts = {}) {
     const sp0 = [...scr.values()];
     let dmin = Infinity;
     for (let i = 0; i < sp0.length; i++) for (let j = i + 1; j < sp0.length; j++) dmin = Math.min(dmin, Math.hypot(sp0[i][0] - sp0[j][0], sp0[i][1] - sp0[j][1]));
-    r = Math.max(8.5, Math.min(r, dmin / 2 - 0.5));
+    r = Math.max(2, Math.min(r, dmin / 2 - 1.5));
     for (const [, [x, y]] of scr) sp.circles.push([x, y, r + 1]);
     // área de cada ponto: contornos das células por baixo dos tiros
     if (areas && !small) s += `<g class="cells">${areas.cells.map(c => `<path d="${c.rings.map(rg => `M${rg.map(P).join('L')}Z`).join('')}"/>`).join('')}</g>`;
@@ -213,9 +213,9 @@ export function mapMarkup(field, sc, w, h, opts = {}) {
       }
     }
     s += labels;
-    for (const p of sc.samples) {
+    for (const p of (selected ? [...sc.samples.filter(q=>q.id!==selected), ...sc.samples.filter(q=>q.id===selected)] : sc.samples)) {
       const [x, y] = scr.get(p.id);
-      s += `<g class="pt${p.offTrack ? ' off' : ''}${p.id === selected ? ' sel' : ''}" data-pt="${p.id}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${r}"/><text x="${f1(x)}" y="${f1(y + numY)}">${p.number ?? ''}</text></g>`;
+      s += `<g class="pt${p.offTrack ? ' off' : ''}${p.id === selected ? ' sel' : ''}" data-pt="${p.id}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${r}"/>${r >= 8.5 || p.id === selected ? `<text x="${f1(x)}" y="${f1(y + numY)}">${p.number ?? ''}</text>` : ''}</g>`;
     }
   }
   s += top;
@@ -234,7 +234,9 @@ export function mapMarkup(field, sc, w, h, opts = {}) {
   // 3.3 (G2) · régua: linha entre dois pontos tocados e a distância no meio (fundo do lote atrás do número)
   if (ruler) {
     const [a, b] = [XY(ruler.a[0], ruler.a[1]), XY(ruler.b[0], ruler.b[1])], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-    s += `<path class="rul" d="M${f1(a[0])},${f1(a[1])}L${f1(b[0])},${f1(b[1])}"/><text class="rul-t" x="${f1(mx)}" y="${f1(my - 8)}" text-anchor="middle">${num(ruler.m)} m</text>`;
+    const label = num(ruler.m) + ' m', half = measure(label, FONTS.sel).w / 2 + 6;
+    const tx = Math.max(half, Math.min(w - half, mx)), ty = Math.max(20, Math.min(h - under - 10, my - 8));
+    s += `<path class="rul" d="M${f1(a[0])},${f1(a[1])}L${f1(b[0])},${f1(b[1])}"/><text class="rul-t" x="${f1(tx)}" y="${f1(ty)}" text-anchor="middle">${label}</text>`;
   }
   if (pos) {
     const [px, py] = XY(pos.x, pos.y), acc = Math.max(6, pos.accuracyM * kk);
@@ -244,7 +246,7 @@ export function mapMarkup(field, sc, w, h, opts = {}) {
     if (Number.isFinite(heading)) s += `<path class="cone" transform="translate(${f1(px)} ${f1(py)}) rotate(${(Number(heading) - rot).toFixed(0)})" d="M0 0L-11 -26A28 28 0 0 1 11 -26Z"/>`;
     s += `<circle class="me" cx="${f1(px)}" cy="${f1(py)}" r="7"/>`;
   }
-  s += `<g class="scale" transform="translate(14 ${h - 14 - under})"><path d="M0 -6V0H${f1(L)}V-6"/><text x="0" y="-10">${num(len)} m</text></g>`;
+  s += `<g class="scale" transform="translate(14 ${h - 14 - under})"><path d="M0 -6V0H${f1(L)}V-6M${(L/2).toFixed(1)} 0v-4"/><text x="0" y="-10">${num(len)} m</text></g>`;
   s += `<g class="north" transform="translate(${w - 18} 16)${rot ? ` rotate(${-rot} 0 22)` : ''}"><text x="0" y="8">N</text><path d="M0 14V30M-4 19L0 14L4 19"/></g>`;
   if (sat) s += `<text class="satcredit" x="${w - 8}" y="${h - 8 - under}">Imagem: ${esc(sat.credit)}</text>`;
   return s + '</svg>';

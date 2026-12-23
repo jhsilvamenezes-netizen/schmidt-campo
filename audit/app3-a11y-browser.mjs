@@ -26,6 +26,37 @@ for (const [theme, sun] of [['light', false], ['dark', false], ['light', true]])
   await p.click('[data-tab="monitorar"]'); await p.click('[data-act="gps-start"]'); await p.waitForSelector('.guide', { timeout: 15000 }); await p.waitForTimeout(800); await run(p, `${t}/guia`);
   await ctx.close();
 }
+// 5.3.1 · alvos de toque >= 44 px nas 4 abas (360 px) e o foco voltando ao abridor quando a janela fecha
+{
+  const ctx = await b.newContext({ viewport: { width: 360, height: 740 }, colorScheme: 'light', serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  await p.goto(`http://127.0.0.1:${server.address().port}/`);
+  await p.waitForFunction(() => document.documentElement.dataset.ready === '1');
+  for (const tab of ['lotes', 'mapa', 'plano', 'monitorar']) {
+    await p.click(`[data-tab="${tab}"]`); await p.waitForTimeout(400);
+    const small = await p.evaluate(() => {
+      const out = [];
+      for (const el of document.querySelectorAll('main button, main summary, main a[href], header button, nav button')) {
+        if (el.classList.contains('skip')) continue;
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        if (!(r.width > 0 && r.height > 0) || cs.visibility === 'hidden' || cs.display === 'none') continue;
+        if (r.width < 44 || r.height < 44) out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ${Math.round(r.width)}x${Math.round(r.height)} "${(el.textContent || '').trim().slice(0, 24)}"`);
+      }
+      return out;
+    });
+    assert.deepEqual(small, [], `${tab}: alvos de toque < 44 px`);
+  }
+  await p.click('button.lot'); await p.waitForSelector('.sheet');
+  await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.sheet'));
+  assert.equal(await p.evaluate(() => document.activeElement?.id), 'lot-btn', 'foco volta ao botao que abriu a janela');
+  // Tab dentro da janela aberta nao escapa para a pagina de tras
+  await p.click('[data-open="menu"]'); await p.waitForSelector('.sheet');
+  let fora = 0;
+  for (let i = 0; i < 12; i++) { await p.keyboard.press('Tab'); if (!(await p.evaluate(() => !!document.activeElement?.closest?.('.sheet')))) fora++; }
+  assert.equal(fora, 0, 'Tab saiu da janela aberta');
+  await p.keyboard.press('Escape');
+  await ctx.close();
+}
 await b.close(); server.close();
 assert.equal(found.size, 0, [...found].map(([k, v]) => `${k}\n  ${[...new Set(v)].slice(0, 4).join('\n  ')}`).join('\n'));
 console.log('acessibilidade (axe, 3 temas, 11 telas cada): 0 violações');

@@ -12,7 +12,7 @@ export function installPlano(app) {
   // o Plano mostra o ganho pronto ("maior vazio 689 → 610 m") e um toque aplica, com Desfazer
   const hints = new Map();
   /** @type {any} */ let improver = null, seq = 0;
-  try { if (app.window.Worker) { improver = new app.window.Worker('motor.js'); improver.onmessage = e => { const d = e.data || {}; if (d.kind !== 'improve') return; for (const [k, v] of hints) if (v.id === d.id) { hints.set(k, { id: d.id, r: d.r, plus: d.plus || null }); if (app.ui.view === 'plano' && app.hintKey?.() === k) { const box = document.querySelector('[data-hint]'); if (box) box.innerHTML = hintMarkup(app.hint()); } } }; improver.onerror = () => { improver = null; }; } } catch { improver = null; }
+  try { if (app.window.Worker) { improver = new app.window.Worker('motor.js?v=' + app.appVersion); improver.onmessage = e => { const d = e.data || {}; if (d.kind !== 'improve') return; if (d.engine !== P.ENGINE_LABEL) { improver.terminate(); improver = null; return; } for (const [k, v] of hints) if (v.id === d.id) { hints.set(k, { id: d.id, r: d.r, plus: d.plus || null }); if (app.ui.view === 'plano' && app.hintKey?.() === k) { const box = document.querySelector('[data-hint]'); if (box) box.innerHTML = hintMarkup(app.hint()); } } }; improver.onerror = () => { improver = null; }; } } catch { improver = null; }
   app.hintKey = () => { const cur = app.cur; return cur && !cur.block ? `${app.ui.key}|${JSON.stringify(cur.params)}|${JSON.stringify(app.saved().editsByField?.[app.ui.key] ?? null)}` : null; };
   /** Ganho pronto para o plano em uso (ou null enquanto calcula / se não há ganho). */
   app.hint = () => {
@@ -39,19 +39,47 @@ export function installPlano(app) {
   app.changes.push(t => {
     const cur = app.cur;
     if (t.id === 'ha') {
+      const token = ++tirosSeq;
       const v = Math.round(Number(String(t.value).trim().replace(',', '.')) * 10) / 10;
       if (!(v >= 1 && v <= 1000)) { t.value = String(cur.params.haPerPoint ?? 20).replace('.', ','); app.toast('Hectares por ponto: de 1 a 1.000.'); return true; }
-      const base = { ...cur.base, haPerPoint: v }, msg = `1 ponto a cada ${num(v, v % 1 ? 1 : 0)} ha`, ready = app.peekRec(cur.field, base);
-      if (!cur.inUseIsRec && !cur.recPending) { app.setParams({ ...cur.params, haPerPoint: v }, msg); return true; }
-      if (ready) { app.setParams({ ...base, ...ready.chosen.params }, msg); return true; }
-      // A6: a regra nova aparece na hora (mesmos tiros, pontos da regra nova); a recomendação vem do motor em segundo
-      // plano e só substitui o plano se ele ainda for este (a pessoa não mudou nada no meio)
-      const key = app.ui.key, quick = { ...cur.params, haPerPoint: v };
-      if (!app.setParams(quick, msg)) return true;
+      const key = app.ui.key, base = { ...cur.base, haPerPoint: v }, msg = `1 ponto a cada ${num(v, v % 1 ? 1 : 0)} ha`;
+      let savedBefore = JSON.stringify(app.saved().paramsByField?.[key]);
+      const still = () => token === tirosSeq && app.ui.key === key && !app.cur.block && JSON.stringify(app.saved().paramsByField?.[key]) === savedBefore;
+      const min = Math.ceil(cur.field.areaOfficialHa / v - 1e-9);
+      const quick = { ...cur.params, haPerPoint: v, totalPoints: null,
+        ...(cur.params.pointMode === 'por_tiro' ? { pointsPerTrack: Math.max(1, Math.ceil(min / cur.sc.selected.length)) } : {}) };
+      if (min > (cur.params.maxPointsCap ?? P.DEFAULT_PARAMS.maxPointsCap)) {
+        app.setParams(quick, msg, null); return true;
+      }
+      const manual = !cur.inUseIsRec && !cur.recPending;
+      if (manual && !P.tryPlan(cur.field, quick, null).error) { app.setParams(quick, msg, null); return true; }
+      const ready = app.peekRec(cur.field, base);
+      if (!manual && ready) { app.setParams({ ...base, ...ready.chosen.params }, msg, null); return true; }
+      // Atualiza imediatamente se o plano provisório também cumprir as guardas.
+      const provisional = !manual && !P.tryPlan(cur.field, quick, null).error;
+      if (provisional) {
+        if (!app.setParams(quick, msg, null)) return true;
+        savedBefore = JSON.stringify(app.saved().paramsByField?.[key]);
+      } else app.toast('Calculando a nova regra…');
       app.whenRec(cur.field, base, rec => {
-        const st = app.saved();
-        if (!rec || JSON.stringify(st.paramsByField?.[key]) !== JSON.stringify(quick)) return;
-        if (store.update({ paramsByField: { ...(st.paramsByField || {}), [key]: { ...base, ...rec.chosen.params } } }) && app.ui.key === key) app.render();
+        if (!still() || !rec) return;
+        if (!manual) {
+          const final = { ...base, ...rec.chosen.params };
+          if (!P.tryPlan(cur.field, final, null).error && provisional) {
+            const st = app.saved();
+            if (store.update({ paramsByField: { ...(st.paramsByField || {}), [key]: final } })) app.render();
+          } else if (!provisional) app.setParams(final, msg, null);
+          return;
+        }
+        const steps = P.tracksSteps(cur.field, base, rec.chosen.params, cur.sc.selected.length);
+        const run = () => {
+          if (!still()) return;
+          const t0 = Date.now(); let r = steps.next();
+          while (!r.done && Date.now() - t0 < 25) r = steps.next();
+          if (!r.done) { setTimeout(run, 0); return; }
+          app.setParams(r.value, msg, null);
+        };
+        setTimeout(run, 0);
       }, key);
       return true;
     }
@@ -61,15 +89,15 @@ export function installPlano(app) {
       const v = Number(String(t.value).trim()), now = cur.sc.selected.length;
       if (!(Number.isInteger(v) && v >= 1 && v <= 60)) { t.value = String(now); app.toast('Tiros: número inteiro de 1 a 60.'); return true; }
       if (v === now) return true;
-      const key = app.ui.key, token = ++tirosSeq, rec = app.recNow(cur.field, cur.base, key), cp = rec?.chosen?.params ?? cur.params;
+      const key = app.ui.key, token = ++tirosSeq, savedParams = JSON.stringify(app.saved().paramsByField?.[key]), rec = app.recNow(cur.field, cur.base, key), cp = rec?.chosen?.params ?? cur.params;
       const steps = P.tracksSteps(cur.field, cur.base, cp, v);
       app.toast(`Calculando ${plural(v, 'tiro', 'tiros')}…`);
       const run = () => {
-        if (token !== tirosSeq || app.ui.key !== key) return;
+        if (token !== tirosSeq || app.ui.key !== key || JSON.stringify(app.saved().paramsByField?.[key]) !== savedParams || app.cur.block) return;
         const t0 = Date.now(); let r = steps.next();
         while (!r.done && Date.now() - t0 < 25) r = steps.next();
         if (!r.done) { setTimeout(run, 0); return; }
-        const per = r.value.pointMode === 'por_tiro' ? r.value.pointsPerTrack : null;
+        const per = r.value.pointMode === 'por_tiro' ? Math.ceil(Math.max(1, cur.sc.minPoints) / v) : null;
         if (!app.setParams(r.value, `${plural(v, 'tiro', 'tiros')}${per ? ` · ${per} pontos em cada` : ''}, escolhido`, null)) return;
         const got = app.cur.sc.selected.length;
         if (got !== v) app.toast(`Neste lote cabem ${plural(got, 'tiro', 'tiros')} na barra (pedido: ${v}).`);
@@ -88,7 +116,7 @@ export function installPlano(app) {
     minimax() {
       const cur = app.cur, edits = app.saved().editsByField?.[app.ui.key] ?? null, ready = hints.get(app.hintKey())?.r;
       const r = ready !== undefined && ready !== null ? ready : P.minimaxEdits(cur.field, cur.params, edits);
-      if (!r.edits) { app.toast('A distribuição já é a melhor possível sem piorar a cobertura.'); return; }
+      if (!r.edits) { app.toast('Nenhuma melhoria encontrada dentro dos limites de cobertura.'); return; }
       const parts = [r.after.worst < r.before.worst - 1 && `maior vazio ${num(r.before.worst)} → ${num(r.after.worst)} m`,
         r.after.cv < r.before.cv - 0.004 && `áreas ${num(r.before.cv * 100)} → ${num(r.after.cv * 100)}% de variação`].filter(Boolean);
       app.setParams(cur.params, parts.join(' · ') || 'Distribuição melhorada', r.edits);

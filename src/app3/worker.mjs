@@ -14,10 +14,12 @@ export function reply(data) {
     /** @type {any} */ let r = null, /** @type {any} */ plus = null;
     try { r = P.minimaxEdits(field, params, edits); } catch { r = null; }
     try { plus = edits ? null : P.plusOne(field, params, people); } catch { plus = null; }
-    return { id, kind: 'improve', r, plus };
+    if (r?.edits && P.tryPlan(field, params, r.edits).error) r = null;
+    if (plus && P.tryPlan(field, plus.params, plus.edits).error) plus = null;
+    return { id, kind: 'improve', r, plus, engine: P.ENGINE_LABEL };
   }
   const { id, field, base, people, fitTeam } = data || {};
   /** @type {any} */ let rec = null, /** @type {string|null} */ error = null;
   try { rec = P.recommend(field, base, people, fitTeam); } catch (/** @type {any} */ x) { error = String((x && x.message) || x); }
-  return { id, rec, error };
+  return { id, rec, error, engine: P.ENGINE_LABEL };
 }

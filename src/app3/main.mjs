@@ -23,14 +23,14 @@ export async function startApp(opts) {
   try { await session.enter(); } catch { /* sem trava: segue só leitura se a sessão disser que não pode gravar */ }
   installSchmidtSessionLifecycle(opts.window, session);
   const app = runApp({ ...opts, session });
-  registerWorker(opts.window, app.toast, app.setOffline);
+  registerWorker(opts.window, app.toast, app.setOffline, opts.appVersion);
   return app;
 }
 
 /** 3.12 · versão nova: o service worker novo fica esperando (nunca troca sozinho no meio do uso). Quando ele está pronto,
  *  aparece "Atualizar" no topo (no lugar da palavra SCHMIDT) e um aviso; um toque troca e recarrega. Escondido durante a guia (CSS). */
 /** @param {any} window @param {any} toast @param {(st:any)=>void} setOffline */
-function registerWorker(window, toast, setOffline) {
+function registerWorker(window, toast, setOffline, appVersion) {
   const sw = window.navigator.serviceWorker;
   if (!sw || !/^https?:$/.test(window.location.protocol)) return;
   const doc = window.document, had = !!sw.controller;
@@ -46,7 +46,13 @@ function registerWorker(window, toast, setOffline) {
   // 3.24 · selo "pronto sem internet": confere o cache quando o worker fica ativo. Na 1ª visita (página ainda sem
   // worker), avisa uma vez quando termina de guardar; nas outras só atualiza o selo do menu Mais
   let told = false;
-  const check = () => offlineStatus(window.caches, window.location.href).then(st => {
+  const activeCache = () => new Promise(resolve => {
+    if (!sw.controller || !window.MessageChannel) { resolve(null); return; }
+    const channel = new window.MessageChannel(), timer = setTimeout(() => { channel.port1.close(); resolve(null); }, 1500);
+    channel.port1.onmessage = e => { clearTimeout(timer); channel.port1.close(); resolve(e.data?.version === appVersion ? e.data.cache : null); };
+    sw.controller.postMessage({ type: 'schmidt-cache' }, [channel.port2]);
+  });
+  const check = async () => offlineStatus(window.caches, window.location.href, await activeCache()).then(st => {
     setOffline(st);
     if (st.state === 'pronto' && !had && !told) { told = true; toast('Pronto para usar sem internet.'); }
   });
@@ -102,8 +108,8 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
   /** @type {any} */ let worker = null;
   try {
     if (/^https?:$/.test(window.location.protocol) && window.Worker) {
-      worker = new window.Worker('motor.js');
-      worker.onmessage = e => { const { id, rec, error } = e.data || {}; const p = pending.get(id); if (!p) return; pending.delete(id); done(id, error ? P.recommendBase(p.field, p.base, people(), false) : rec, p); };
+      worker = new window.Worker('motor.js?v=' + appVersion);
+      worker.onmessage = e => { const { id, rec, error, engine } = e.data || {}; const p = pending.get(id); if (!p) return; pending.delete(id); done(id, error || engine !== P.ENGINE_LABEL ? P.recommend(p.field, p.base, people(), false) : rec, p); };
       worker.onerror = () => { worker = null; for (const [id, p] of [...pending]) { pending.delete(id); done(id, P.recommend(p.field, p.base, people(), false), p); } };
     }
   } catch { worker = null; }
@@ -142,7 +148,7 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
       // ajusta o plano gravado só se ele ainda é o recomendado de antes (a pessoa não escolheu outro no meio)
       const st = saved(), now = st.paramsByField?.[key];
       if (now && P.sameShape(now, first.chosen.params) && JSON.stringify(P.baseOf(now)) === JSON.stringify(base)) {
-        if (store.update({ paramsByField: { ...(st.paramsByField || {}), [key]: { ...base, ...rec.chosen.params } } })) {
+        if (!P.tryPlan(field, { ...base, ...rec.chosen.params }, null).error && store.update({ paramsByField: { ...(st.paramsByField || {}), [key]: { ...base, ...rec.chosen.params } } })) {
           // não cobre um aviso em curso (ex.: "Desfazer" da regra)
           if (ui.key === key) { render(); if (!$('#toast').textContent) toast('Recomendado ajustado: áreas por ponto mais iguais.'); }
         }
@@ -152,6 +158,8 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
   }
   const host = $('#sheets');
   let ignorePop = 0;
+  /** 5.3.1 · quem abriu a janela: o foco volta para ele quando a janela fecha. */
+  /** @type {any} */ let sheetReturn = null;
   /** Contexto comum: cada tela (screen-*.mjs) lê daqui e registra as suas folhas, ações e eventos. */
   /** @type {any} */ const app = {
     document, window, fields, keys, ui, store, storage, persistent, session, culturas, appVersion, host,
@@ -163,12 +171,15 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
     SHEETS: {}, ACTIONS: {}, clicks: [], changes: [], inputs: [], onLotChange: [], onCloseSheet: [],
     // 3.13 (X3) · janela aberta ocupa uma entrada no histórico: o Voltar do celular fecha a janela em vez de sair do app
     openSheet: (title, body) => {
-      if (!host.innerHTML) { try { window.history.pushState({ sheet: 1 }, ''); } catch { /* sem histórico: fecha só pelo ×/Esc */ } }
+      if (!host.innerHTML) { sheetReturn = document.activeElement; try { window.history.pushState({ sheet: 1 }, ''); } catch { /* sem histórico: fecha só pelo ×/Esc */ } }
       host.innerHTML = V.sheet(title, body); host.querySelector('.close')?.focus();
     },
     closeSheet: (fromBack = false) => {
       const was = !!host.innerHTML;
       host.innerHTML = ''; for (const f of app.onCloseSheet) f();
+      // 5.3.1 · devolve o foco a quem abriu a janela (botão do lote, medida, menu…), que pode ter sido redesenhado
+      const back = sheetReturn; sheetReturn = null;
+      if (was && back && back.isConnected && typeof back.focus === 'function') { try { back.focus({ preventScroll: true }); } catch { /* sem foco de volta */ } }
       if (was && !fromBack && window.history.state?.sheet) { ignorePop++; window.history.back(); }
     },
     clearInvalid: () => { warnedInvalid = null; },
@@ -201,7 +212,11 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
     if (tried?.error) { invalid = tried.error; params = undefined; edits = undefined; tried = null; }
     const base = P.baseOf(params);
     const rec = recFor(field, base);
-    if (!params && rec) { params = { ...base, ...rec.chosen.params }; if (!invalid) store.update({ paramsByField: { ...(st.paramsByField || {}), [ui.key]: params } }); }
+    if (!params && rec) {
+      params = { ...base, ...rec.chosen.params };
+      const candidate = P.tryPlan(field, params, null);
+      if (!candidate.error) { tried = candidate; if (!invalid) store.update({ paramsByField: { ...(st.paramsByField || {}), [ui.key]: params } }); }
+    }
     const sc = tried?.sc || P.planInUse(field, params || base, edits);
     if (legacy && warnedInvalid !== ui.key) { warnedInvalid = ui.key; setTimeout(() => toast(`O plano gravado de ${field.code} usava ajustes avançados (saíram na 5.0): agora é o recomendado.`), 0); }
     if (invalid && warnedInvalid !== ui.key) { warnedInvalid = ui.key; setTimeout(() => toast(`O plano gravado de ${field.code} não abre (${invalid}). Mostrando o recomendado.`), 0); }
@@ -211,7 +226,7 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
     if (bd) list.push(bd.minM < P.BORDA_MIN_M ? { level: 'alerta', text: `Ponto ${bd.min.number} (${bd.min.trackId}) a ${num(bd.minM)} m da borda (mínimo ${P.BORDA_MIN_M} m)` }
       : bd.minM < P.BORDADURA_M ? { level: 'ok', text: `Ponto ${bd.min.number} a ${num(bd.minM)} m da borda (bordadura do plantio: ${P.BORDADURA_M} m)` }
         : { level: 'ok', text: `Bordadura ok (≥ ${num(bd.minM)} m da borda)` });
-    return { field, params: params || base, base, rec, recPending: rec === null && !!worker, sc, f: P.figures(sc), blind, list, split, inUseIsRec: !!rec && P.sameShape(params, rec.chosen.params), block: null, others: [] };
+    return { issue: P.planIssue(field, sc), field, params: params || base, base, rec, recPending: rec === null && !!worker, sc, f: P.figures(sc), blind, list, split, inUseIsRec: !!rec && P.sameShape(params, rec.chosen.params), block: null, others: [] };
   }
   /** Troca o plano do lote (com Desfazer). `edits`: undefined = manter, null = apagar, objeto = gravar. */
   function setParams(params, msg = 'Plano alterado', edits) {
@@ -320,7 +335,18 @@ function runApp({ document, window, fields, appVersion, culturas = null, recs = 
   });
   document.addEventListener('change', e => { for (const h of app.changes) if (h(e.target)) return; });
   document.addEventListener('input', e => { for (const h of app.inputs) if (h(e.target)) return; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && host.innerHTML) app.closeSheet(); });
+  // 5.3.1 · Esc fecha; Tab fica dentro da janela aberta (o resto da página não recebe foco enquanto ela está aberta)
+  document.addEventListener('keydown', e => {
+    if (!host.innerHTML) return;
+    if (e.key === 'Escape') { app.closeSheet(); return; }
+    if (e.key !== 'Tab') return;
+    const sh = host.querySelector('.sheet'); if (!sh) return;
+    const f = [...sh.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')].filter(el => el.getClientRects().length);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1], a = document.activeElement;
+    if (e.shiftKey && (a === first || !sh.contains(a))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (a === last || !sh.contains(a))) { e.preventDefault(); first.focus(); }
+  });
   window.addEventListener('popstate', () => { if (ignorePop) { ignorePop--; return; } if (host.innerHTML) app.closeSheet(true); });
   const sun = on => { document.documentElement.classList.toggle('sun', on); $('#sol').setAttribute('aria-pressed', String(on)); app.requestDraw?.(); };
   $('#sol').addEventListener('click', () => { const on = !saved().sunMode; store.update({ sunMode: on }); sun(on); toast(on ? 'Sol: contraste alto para a luz do dia.' : 'Sol desligado.'); });

@@ -172,8 +172,13 @@ header .ib{flex:none}
 :root.sun .okl li{color:#000}:root.sun .okl li:before{border-color:#000}
 .trk>summary .r:after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 10px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
 .trk[open]>summary .r:after{transform:rotate(-135deg);margin-bottom:0}
-.ex>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:32px}.ex>summary::-webkit-details-marker{display:none}
+.ex>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px}.ex>summary::-webkit-details-marker{display:none}
 .ex>summary:after{content:"";width:6px;height:6px;margin-right:4px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}.ex[open]>summary:after{transform:rotate(-135deg)}
 /* 5.3 · 360 px: botões e medidas sem quebrar */
 .two .btn{padding:0 10px}
 @media (max-width:374px){[data-design="4"] .m3{grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1fr)}[data-design="4"] .m{padding:12px 6px}:root.sun[data-design="4"] .m{padding:12px 4px}}
+
+/* 5.4 · seletor da fazenda antes dos cartões, com alvo amplo. */
+[data-design="4"] .farm-choice{padding:0 12px 8px}
+[data-design="4"] .farm-choice .seg{margin:0}
+[data-design="4"] .farm-choice button{min-height:44px}

@@ -15,14 +15,14 @@ import { pointInGeom } from '../engine3/geometry.mjs';
 import { cumulative, pointAt } from '../engine3/polyline.mjs';
 import { num, range, km, plural } from './format.mjs';
 
-export const ENGINE_LABEL = '5.3.0';
+export const ENGINE_LABEL = '5.4.1';
 export const deps = { assertParams, buildWarnings: (f, sc) => buildWarnings(f, sc, assessField), optimizeDistribution, engineVersion: ENGINE_LABEL };
 const metrics = (f, sc) => withMetrics(f, sc, deps.buildWarnings);
 /** @type {any} */ (deps).metrics = metrics;
 
 /** Cenário completo; `balanced` = plano equilibrado da 2.5 (mesmo critério). */
 export const scenarioOf = (field, params, balanced = true) => buildScenario(field, params, { balanced }, deps);
-const plain = (field, params) => buildScenario(field, params, {}, deps);
+const plain = (field, params) => buildScenario(field, params, { previewAllocation: true }, deps);
 
 /** Parâmetros sem os de forma (os que a recomendação define). */
 export function baseOf(params) { const p = { ...(params || {}) }; for (const k of SHAPE_KEYS) delete p[k]; return p; }
@@ -100,13 +100,16 @@ export function* balanceSteps(field, base, rec) {
     const c = balanceStats(field, { ...base, ...params });
     // 4.0.2 · candidato que só passa na bordadura porque a guarda deslizou um tiro não entra no equilíbrio (a guarda é
     // correção do plano escolhido, não critério de escolha): sem isso o RB7 trocava de fase (+1,5% de caminhada)
-    if (!c || c.sc.borderFix || c.p95 > now.p95 * BALANCE.p95 || c.worst > now.worst + 1e-6 || c.ones > now.ones || c.km > now.km * BALANCE.km) continue;
+    if (!c || c.sc.samples.length !== now.sc.samples.length) continue;
+    const repair = (base.haPerPoint ?? DEFAULT_PARAMS.haPerPoint) !== DEFAULT_PARAMS.haPerPoint && best.bf === 0 && faixa(c.sc) > 0;
+    if (!repair && (c.sc.borderFix || c.p95 > now.p95 * BALANCE.p95 || c.worst > now.worst + 1e-6 || c.ones > now.ones || c.km > now.km * BALANCE.km)) continue;
+    if (repair && (c.p95 > now.p95 * 1.15 || c.worst > now.worst * 1.15 || c.km > now.km * BALANCE.km)) continue;
     // 3.8: bordadura como desempate — com áreas quase iguais (até +0,5 p.p.), vale o plano sem ponto colado na borda
     const bf = faixa(c.sc);
     // subir de faixa custa até +0,5 p.p. de variação; descer da faixa ideal (≥ 41 m) para 15–41 m só se as áreas ficarem
     // ≥ 2 p.p. mais iguais; abaixo de 15 m nunca é escolhido por igualdade de áreas
     const better = bf === best.bf ? c.cv < best.cv - 1e-9 : bf > best.bf ? c.cv <= best.cv + 0.005 : (bf >= 1 && c.cv < best.cv - 0.02);
-    if (better) best = { params, ...c, bf };
+    if (repair || better) best = { params, ...c, bf };
   }
   if (best.params === cp) return rec;
   const pct = v => `${num(v * 100)}%`;
@@ -117,7 +120,7 @@ export function* balanceSteps(field, base, rec) {
   const why = (rec.porque || []).filter(t => !/^Conjunto de tiros deslocado/.test(t)).flatMap(t => (/^Pontos repartidos pelo comprimento/.test(t) ? [...phaseLine, t] : [t])).map(t => (/^Por isso \d+ tiros a /.test(t) ? `Por isso ${m.tiros} tiros a ${num(esp)} m um do outro, medidos de lado (${passes} passadas da barra).`
     : /^Pontos repartidos pelo comprimento/.test(t) ? `Pontos repartidos pelo comprimento: ${ppt} por tiro${m.aoLongoM > 0 ? `, a cada ~${num(m.aoLongoM)} m andando sobre o tiro` : ''}.` : t));
   return { ...rec, chosen: { ...rec.chosen, params: best.params, m, passes, espacamentoM: esp },
-    porque: [...why, `Tiros ajustados para áreas por ponto mais iguais (variação ${pct(now.cv)} → ${pct(best.cv)}), sem piorar a cobertura.`],
+    porque: [...why, ...(faixa(now.sc) === 0 && best.bf > 0 ? [`Grade ajustada para respeitar a bordadura mínima: maior vazio ${num(now.worst)} → ${num(best.worst)} m; 95% do lote ${num(now.p95)} → ${num(best.p95)} m.`] : [`Tiros ajustados para áreas por ponto mais iguais (variação ${pct(now.cv)} → ${pct(best.cv)}), sem piorar a cobertura.`])],
     equilibrio: { antes: { cv: now.cv, p95M: now.p95, piorVazioM: now.worst, km: now.km }, depois: { cv: best.cv, p95M: best.p95, piorVazioM: best.worst, km: best.km } } };
 }
 
@@ -139,7 +142,7 @@ export function* tracksSteps(field, base, cp, n, { equal = true } = {}) {
   let minPts = 0; try { minPts = planScenario(field, { ...base, ...cp }, deps).minPoints; } catch { minPts = 0; }
   const per = equal && n > n0 && minPts ? { pointMode: 'por_tiro', pointsPerTrack: Math.ceil(minPts / n) } : { pointMode: 'total', totalPoints: null };
   const slivers = (/** @type {any} */ sc) => { const L = sc.trackRows.map((/** @type {any} */ r) => r.lengthM).sort((a, b) => a - b), med = L[L.length >> 1] || 0; return L.filter(x => x < 0.4 * med).length; };
-  const k0 = Math.round((now / BOOM) * (n0 / n)), score = (/** @type {any} */ c) => [c.sl, -c.bf, c.ones, c.worst, c.cv];
+  const k0 = Math.round((now / BOOM) * (n0 / n)), score = (/** @type {any} */ c) => [Number(c.bf === 0), c.sl, -c.bf, c.ones, c.worst, c.cv];
   /** @type {any} */ let best = null;
   for (let k = Math.max(1, k0 - 3); k <= k0 + 3; k++) for (let ph = 0; ph < k; ph++) {
     const params = { ...base, ...cp, trackMode: 'espacamento', trackSpacingM: Math.round((k * BOOM + 0.01) * 100) / 100, trackPhaseM: Math.round(ph * BOOM * 100) / 100, selectionMode: 'todos', totalPoints: null, ...per };
@@ -298,6 +301,7 @@ export function minimaxEdits(field, params, edits = null, { maxEvals = 1200, min
   const grid = coverageGrid(field.geom, sc.coverage.fineStepM ?? 20), p95of = smp => quickP95(grid, smp).p95;
   const borderOf = list => Math.min(...list.map(q => edgeDistance(field, q).m));
   const start = { ...exactStats(field, sc.samples), p95: p95of(sc.samples), border: borderOf(sc.samples) };
+  let refining = false;
   let cur = start, samples = sc.samples, evals = 0, improved = false;
   const units = new Map(sc.units.map(u => [u.id, u]));
   const okPlace = (list, p) => {
@@ -307,6 +311,7 @@ export function minimaxEdits(field, params, edits = null, { maxEvals = 1200, min
   };
   /** Tenta deslizar o ponto `p` `d` metros no próprio tiro; aplica e devolve true se `wins` aprovar (mesmas travas sempre). */
   const tryMove = (p, d, wins) => {
+    if (evals >= maxEvals) return false;
     const r = moveSample({ ...sc, samples }, field, p.id, { deltaS: d });
     if (!r.ok) return false;
     const moved = r.samples.find(q => q.id === p.id), before = samples.find(q => q.id === p.id);
@@ -319,17 +324,18 @@ export function minimaxEdits(field, params, edits = null, { maxEvals = 1200, min
     const st = exactStats(field, r.samples);
     if (!wins(st, eM, eB)) return false;
     const p95 = p95of(r.samples);
-    if (p95 > start.p95 * 1.01) return false;
+    if (p95 > start.p95 * 1.01 || (refining && p95 > cur.p95)) return false;
     samples = r.samples; cur = { ...st, p95, border: borderOf(r.samples) }; improved = true;
     return true;
   };
   /** Uma etapa de busca: tenta deslizar cada ponto ±passo e aceita a primeira mudança que `wins` aprovar. */
-  const pass = wins => {
-    for (const step of [80, 40, 20]) {
+  const pass = (wins, steps = [80, 40, 20], eligible = p => true) => {
+    for (const step of steps) {
       let again = true;
       while (again && evals < maxEvals) {
         again = false;
         for (const p of samples) {
+          if (!eligible(p)) continue;
           for (const d of [step, -step]) { if (evals >= maxEvals) break; if (tryMove(p, d, wins)) { again = true; break; } }
           if (again) break;
         }
@@ -359,7 +365,7 @@ export function minimaxEdits(field, params, edits = null, { maxEvals = 1200, min
     }
   };
   // 0º bordadura: ponto mais perto da borda que o mínimo desliza para dentro (pior vazio até +5%, áreas até +2 p.p.)
-  pass((st, eM, eB) => eB < minBorderM && eM > eB + 1 && st.worst <= start.worst * 1.05 && st.cv <= start.cv + 0.02);
+  pass((st, eM, eB) => eB < minBorderM && eM > eB + 1 && st.worst <= start.worst * 1.05 && st.cv <= start.cv + 0.02, [80, 40, 20], p => edgeDistance(field, p).m < minBorderM);
   const base = cur;
   // 1º o pior vazio (minimax); 2º, sem deixar o pior vazio voltar a crescer, áreas por ponto mais iguais (lotes pequenos)
   pass(st => st.worst < cur.worst - 1 && st.cv <= Math.max(start.cv, base.cv) + 0.01);
@@ -368,6 +374,9 @@ export function minimaxEdits(field, params, edits = null, { maxEvals = 1200, min
   // 3.14 · 3º Lloyd ao longo do tiro: cada ponto anda (no próprio tiro) em direção ao centro da sua área; sai do ótimo
   // local dos passos fixos de 80/40/20 m. Mesmas travas; vale se as áreas ficam mais iguais sem crescer o pior vazio.
   lloyd(st => st.cv < cur.cv - 0.002 && st.worst <= worstCap + 1e-6);
+  // Acabamento opcional, apenas com ganho real e sem perder cobertura ou uniformidade.
+  refining = true;
+  if (improved) pass(st => st.worst < cur.worst - 1 && st.cv <= cur.cv, [10, 5]);
   if (!improved) return { edits: null, before: start, after: cur, evals };
   const out = samples.map(q => ({ id: q.id, x: q.x, y: q.y, unitId: q.unitId, s: q.s, manual: false, offTrack: false }));
   return { edits: { signature: paramsSignature(sc.params), samples: out }, before: start, after: cur, evals };
@@ -463,6 +472,14 @@ export function legacyAdvanced(params) {
     || !['total', 'por_tiro', undefined].includes(params.pointMode);
 }
 
+/** Guarda operacional compartilhada por edição, bloco e guia. Mantém o diagnóstico visível, sem liberar plano inválido. */
+export function planIssue(field, sc) {
+  if (!sc?.samples.length || sc.samples.length < sc.minPoints) return 'Quantidade de pontos abaixo do mínimo.';
+  if (sc.longitudinal.emptyUnits.length) return 'Há trecho sem amostra. Ajuste a quantidade de tiros.';
+  if (sc.samples.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y) || !pointInGeom(p.x, p.y, field.geom))) return 'Há ponto fora do lote.';
+  if (borderStats(field, sc).minM < BORDA_MIN_M) return 'Há ponto a menos de 15 m da borda. Ajuste os tiros ou use o recomendado.';
+  return null;
+}
 const tryCache = new Map();
 export function tryPlan(field, params, edits) {
   // 5.0 · a troca de plano conferia (setParams) e depois refazia o mesmo plano para mostrar: os últimos 8 ficam guardados
@@ -471,7 +488,10 @@ export function tryPlan(field, params, edits) {
   const { removed } = sanitizeParams(params || {});
   let r;
   if (removed.length) r = { error: `valor fora da faixa (${removed[0]})` };
-  else try { r = { sc: planInUse(field, params, edits) }; } catch (e) { r = { error: friendly(e) }; }
+  else try {
+    const sc = planInUse(field, params, edits), issue = planIssue(field, sc);
+    r = issue ? { error: issue } : { sc };
+  } catch (e) { r = { error: friendly(e) }; }
   tryCache.set(key, r); if (tryCache.size > 8) tryCache.delete(tryCache.keys().next().value);
   return r;
 }

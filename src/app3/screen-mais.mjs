@@ -15,6 +15,8 @@ export function installMais(app) {
   const { fields, keys, ui, store, storage, culturas } = app;
   const recents = () => { try { return JSON.parse(storage.getItem(RECENT_KEY) || '[]').filter(k => fields[k]); } catch { return []; } };
   const pushRecent = k => { try { storage.setItem(RECENT_KEY, JSON.stringify([k, ...recents().filter(x => x !== k)].slice(0, 4))); } catch { /* sem armazenamento: só não lembra */ } };
+  // 5.3.1 · a mesma lista de Recentes é alimentada por qualquer tela que troca o lote (antes só a busca do menu)
+  app.pushRecent = pushRecent;
   const lotButton = k => `<button class="lotb${k === ui.key ? ' on' : ''}" data-lot="${esc(k)}">${esc(fields[k].code)}<small>${num(fields[k].areaOfficialHa, 1)} ha</small></button>`;
   function lotList(q = '') {
     const norm = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), nq = norm(q.trim());
@@ -30,7 +32,9 @@ export function installMais(app) {
   /** Plano salvo (ou recomendado) de um lote, para a visão geral; guardado até o plano do lote mudar. */
   const rowCache = new Map();
   function lotRow(k, st) {
-    const f = fields[k], params = st.paramsByField?.[k] ?? { ...app.recNow(f, {}, k).chosen.params }, edits = st.editsByField?.[k];
+    const f = fields[k], blockSc = app.blockRow?.(k);
+    if (blockSc) return { key: k, code: f.code, farm: f.farm, ha: f.areaOfficialHa, cult: culturas?.[k], cultura: culturas?.[k]?.cultura, pontos: blockSc.samples.length, tiros: blockSc.selected.length, p95: blockSc.coverage.p95, alerts: blockSc.warnings.filter(w => w.level !== 'info').length };
+    const params = st.paramsByField?.[k] ?? { ...app.recNow(f, {}, k).chosen.params }, edits = st.editsByField?.[k];
     const id = `${k}|${JSON.stringify(params)}|${JSON.stringify(edits ?? null)}`;
     if (!rowCache.has(id)) {
       let row;

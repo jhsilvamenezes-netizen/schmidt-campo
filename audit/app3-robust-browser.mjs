@@ -8,7 +8,7 @@ import { build3 } from '../scripts/build-3.mjs';
 
 await build3();
 const dir = fileURLToPath(new URL('../build/3/', import.meta.url));
-const server = createServer(async (q, r) => { try { const f = q.url === '/' ? 'index.html' : q.url.slice(1); r.setHeader('Content-Type', f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream'); r.end(await readFile(dir + f)); } catch { r.statusCode = 404; r.end(); } });
+const server = createServer(async (q, r) => { try { const f = q.url === '/' ? 'index.html' : q.url.slice(1).split('?')[0]; r.setHeader('Content-Type', f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream'); r.end(await readFile(dir + f)); } catch { r.statusCode = 404; r.end(); } });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -59,7 +59,7 @@ try {
     await ctx.close(); }
   // A6 · sem o motor em segundo plano (motor.js indisponível): mudar a regra continua funcionando e chega ao mesmo plano
   { const { ctx, p, errors } = await page(state({ fieldKey: 'Bananal|BA2' }));
-    await ctx.route('**/motor.js', r => r.abort()); await p.reload(); await ready(p);
+    await ctx.route('**/motor.js*', r => r.abort()); await p.reload(); await ready(p);
     await p.click('[data-tab="plano"]'); await p.fill('#ha', '25'); await p.dispatchEvent('#ha', 'change');
     await toastHas(p, /1 ponto a cada 25 ha/);
     await p.waitForFunction(() => JSON.parse(localStorage.getItem('monitoramento.v03')).paramsByField['Bananal|BA2']?.haPerPoint === 25, null, { timeout: 30000 });

@@ -87,7 +87,7 @@ export function courseStep(st, pos, vel = null) {
 export function guideModel(route, sc, field, pos, now, session, opts = {}) {
   const m = guideModelCore(route, sc, field, pos, now, session, opts);
   // 3.4: progresso do tiro (pontos já passados), para a barra do modo navegação
-  if (m.next) m.progress = { done: m.next.seq - (m.state === 'arrived' ? 0 : 1), total: route.nPoints };
+  if (m.next) m.progress = { done: session.guideSelection?.observed?.size ?? 0, total: route.nPoints };
   return m;
 }
 
@@ -183,7 +183,7 @@ function guideModelCore(route, sc, field, pos, now, session, opts = {}) {
   // 4.8 · N5 · GPS fraco (> 15 m) antes da 1ª posição boa da guia: espera firmar, sem seta. Antes, a 1ª leitura ruim
   // caía no ponto 1 e, no meio do tiro, mandava "voltar" centenas de metros. Depois de firmar, só o aviso curto.
   if (!g.accuracyOk && !state.targetId) return { state: 'wait', title: 'Aguardando o GPS firmar', big: `± ${num(pos.accuracyM)} m`, dir: 'de erro', info: `A guia começa com até ${num(monitor.gpsAccuracyMaxM)} m. Fique a céu aberto.`, warn: [], next: n };
-  if (!g.accuracyOk) warn.push(`GPS impreciso (± ${num(pos.accuracyM)} m).`);
+  if (!g.accuracyOk) return { state: 'wait', title: 'GPS impreciso', big: `± ${num(pos.accuracyM)} m`, info: 'Aguarde uma posição confiável para retomar a guia.', next: n };
   // Longe do tiro (chegando ao lote): a guia leva à entrada do tiro, no início do sentido escolhido, sem avisos de linha.
   const farM = Math.max(150, 5 * (monitor.offLineWarnM || 0)), start = route.parts?.[0]?.entry;
   // 3.23 · ponta escolhida à mão ("Outra ponta"): leva até a entrada antes de tudo (a pessoa pode estar perto da outra
@@ -207,8 +207,12 @@ function guideModelCore(route, sc, field, pos, now, session, opts = {}) {
   }
   // 4.8 · ponto já alcançado nesta guia não gera "volte": seguindo após o último, o tiro está concluído (antes, quem
   // andava até a cabeceira para o próximo tiro via "Passou do ponto N: volte" em ~10% das leituras, na simulação)
-  if (g.arrived) state.reached = n.id;
-  if (g.trecho?.passouM > 0 && state.reached === n.id && n.seq === route.nPoints) return { state: 'done', title: `Tiro ${route.trackId} concluído`, big: `${route.nPoints} de ${route.nPoints}`, dir: 'pontos', info: 'Todos os pontos do tiro foram alcançados.', next: n };
+  state.observed ??= new Set();
+  if (g.arrived) { state.reached = n.id; state.observed.add(n.id); }
+  if (g.trecho?.passouM > 0 && state.reached === n.id && n.seq === route.nPoints) {
+    const all = state.observed.size === route.nPoints;
+    return { state: 'done', title: all ? `Fim do ${route.trackId}` : 'Fim do tiro · passagem parcial', big: `${state.observed.size} de ${route.nPoints}`, dir: 'pontos', info: 'A guia indica passagem, não confirma coleta.', next: n };
+  }
   if (g.trecho?.passouM > 0 && state.reached !== n.id) warn.push(`Passou do ponto ${n.seq} em ${num(g.trecho.passouM)} m: volte pela linha.`);
   // 3.4: ao chegar, já diz o que vem depois (ponto seguinte e a distância andando no tiro)
   const after = route.points.find(p => p.seq === n.seq + 1);

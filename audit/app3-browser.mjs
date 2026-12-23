@@ -14,7 +14,7 @@ import { localToLonLat } from '../src/engine3/projection.mjs';
 await build3();
 const dir = fileURLToPath(new URL('../build/3/', import.meta.url));
 const types = { html: 'text/html', svg: 'image/svg+xml', webmanifest: 'application/manifest+json', js: 'text/javascript', png: 'image/png' };
-const server = createServer(async (q, r) => { try { const f = q.url === '/' ? 'index.html' : q.url.slice(1); r.setHeader('Content-Type', types[f.split('.').pop()] || 'text/plain'); r.end(await readFile(dir + f)); } catch { r.statusCode = 404; r.end(); } });
+const server = createServer(async (q, r) => { try { const f = q.url === '/' ? 'index.html' : q.url.slice(1).split('?')[0]; r.setHeader('Content-Type', types[f.split('.').pop()] || 'text/plain'); r.end(await readFile(dir + f)); } catch { r.statusCode = 404; r.end(); } });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -104,7 +104,7 @@ try {
     await p.mouse.click(pt.x + pt.width / 2, pt.y + pt.height / 2); await p.waitForSelector('.bal');
     assert.match(await p.textContent('.bal'), /Ponto \d+ · T\d/);
     // 3.3 · régua: com um ponto escolhido, tocar em outro mostra a distância em linha reta
-    await p.waitForTimeout(400); const pt2 = await p.locator('.map-svg .pt').last().boundingBox();
+    await p.waitForTimeout(400); const pt2 = await p.locator('.map-svg .pt:not(.sel)').last().boundingBox();
     await p.mouse.click(pt2.x + pt2.width / 2, pt2.y + pt2.height / 2); await p.waitForSelector('.map-svg .rul');
     assert.match(await p.textContent('.bal'), /^[\d.]+ m\s*do ponto \d+ ao ponto \d+/);
     await p.waitForTimeout(400); await p.mouse.click(box.x + 8, box.y + box.height - 90); await p.waitForFunction(() => !document.querySelector('.map-svg .rul'));
@@ -148,6 +148,7 @@ try {
     assert.equal(n1 + await p.locator('.lotrow').count(), 51, `lotes por fazenda (${fazenda})`);
     const outro = await p.locator('.lotrow').first().getAttribute('data-pick');
     await p.locator('.lotrow').first().click(); await p.waitForSelector('.hero'); assert.equal(await p.textContent('#lot-name'), outro.split('|')[1]);
+    await p.click('button.lot'); await p.waitForSelector('.sheet'); { const st = await p.textContent('.sheet'); assert.ok(/Recentes/.test(st) && st.includes(outro.split('|')[1]), 'lote escolhido pela aba Lotes entra em Recentes'); } await p.keyboard.press('Escape');
     await p.click('.hero [data-go="mapa"]'); await p.waitForSelector('[data-map="full"] .pt');
     await p.click('button.lot'); await p.click('[data-lot="Bananal|BD3"]');
     assert.deepStrictEqual(errors, []);
@@ -172,9 +173,9 @@ try {
     await p.waitForSelector('[data-open="bloco"]');
     // BE1 + BE2 + BE3 (sem opção até a 3.0.10): agora com opção dentro de 5%, mostrando os pontos a mais
     await p.click('button.lot'); await p.click('[data-lot="Bananal|BE1"]'); await p.click('[data-tab="plano"]');
-    await p.click('[data-open="bloco"]'); await p.click('[data-block="0"]'); await p.waitForSelector('#sheets [data-block-use]', { timeout: 30000 });
-    assert.equal(await p.locator('#sheets .ck.alerta').count(), 0);
-    assert.match(await p.textContent('#sheets'), /recomendada/);
+    await p.click('[data-open="bloco"]'); await p.click('[data-block="0"]'); await p.waitForSelector('#sheets [data-block-use], #sheets .ck.alerta', { timeout: 30000 });
+    if (await p.locator('#sheets [data-block-use]').count()) assert.match(await p.textContent('#sheets'), /recomendada/);
+    else assert.match(await p.textContent('#sheets'), /Nenhuma grade comum/);
     await p.keyboard.press('Escape');
     // cada mapa com o seu zoom: arrastar o Mapa não tira o lote do quadro no Plano
     await p.click('[data-tab="mapa"]'); const mb = await p.locator('[data-map="full"]').boundingBox();

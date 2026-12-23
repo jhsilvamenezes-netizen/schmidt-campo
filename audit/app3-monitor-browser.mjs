@@ -15,7 +15,7 @@ await build3();
 const fields = await loadFields(), f = fields['Bananal|BC1'];
 const sc = P.planInUse(f, P.recommend(f, {}, 5, false).chosen.params, null), route = buildRoute(sc, f, 'T1'), [p1, p2] = route.points;
 const dir = fileURLToPath(new URL('../build/3/', import.meta.url));
-const server = createServer(async (q, r) => { try { const n = q.url === '/' ? 'index.html' : q.url.slice(1); r.setHeader('Content-Type', n.endsWith('.html') ? 'text/html' : 'text/javascript'); r.end(await readFile(dir + n)); } catch { r.statusCode = 404; r.end(); } });
+const server = createServer(async (q, r) => { try { const n = q.url === '/' ? 'index.html' : q.url.slice(1).split('?')[0]; r.setHeader('Content-Type', n.endsWith('.html') ? 'text/html' : 'text/javascript'); r.end(await readFile(dir + n)); } catch { r.statusCode = 404; r.end(); } });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 async function open(x, y) {
@@ -99,7 +99,14 @@ try {
     await p.waitForSelector('[data-map="full"] .pt'); await p.click('[data-tab="monitorar"]'); await p.click('[data-act="gps-start"]');
     await p.waitForFunction(() => window.__vib.some(v => v === 150), null, { timeout: 15000 });
     const [lon2, lat2] = localToLonLat(p2.x, p2.y, f.centroidUTM); await ctx.setGeolocation({ longitude: lon2, latitude: lat2, accuracy: 5 });
-    await p.waitForFunction(() => window.__vib.some(v => Array.isArray(v) && v.length === 5), null, { timeout: 15000 });
+    // Enviar leituras estacionárias: um salto instantâneo de 20 m não demonstra parada.
+    const arrived = () => window.__vib.some(v => JSON.stringify(v) === '[300,100,300,100,300]');
+    for (let i=0; i<10 && !await p.evaluate(arrived); i++) {
+      await p.waitForTimeout(800);
+      await ctx.setGeolocation({ longitude: lon2, latitude: lat2, accuracy: 5 });
+    }
+    await p.waitForFunction(arrived, null, { timeout: 15000 });
+    assert.match(await p.textContent('#view'), /Chegou ao ponto 2/);
     await p.click('[data-act="gps-stop"]');
     assert.deepStrictEqual(errors, []); await ctx.close();
   }
