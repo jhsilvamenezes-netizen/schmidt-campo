@@ -37,6 +37,14 @@ try{
   await ctx.setOffline(true); await page.reload(); await page.waitForFunction(()=>document.documentElement.dataset.ready==='1');
   await page.click('[data-tab="plano"]');await page.fill('#ha','10');await page.dispatchEvent('#ha','change');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('monitoramento.v03')).paramsByField[JSON.parse(localStorage.getItem('monitoramento.v03')).fieldKey]?.haPerPoint===10);
+  await page.click('button.lot'); await page.click('[data-lot="Rio de Janeiro|RB9"]');
+  for (const n of [25,30]) {
+    await page.click('[data-tab="plano"]'); await page.click('[data-ha-set="'+n+'"]');
+    await page.waitForFunction(()=>document.querySelector('.res')?.textContent.includes('Sem sugestão automática'));
+    await page.reload(); await page.click('[data-tab="plano"]');
+    await page.waitForFunction(()=>document.querySelector('.res')?.textContent.includes('Sem sugestão automática'));
+    assert.equal(await page.inputValue('#ha'),String(n));
+  }
   await ctx.close();
   console.log('5.4 · cache adulterado recusado, instalação íntegra, cálculo offline e escala calibrada após zoom');
 }finally{await b.close(); server.close();}
