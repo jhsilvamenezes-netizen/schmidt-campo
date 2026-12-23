@@ -389,7 +389,7 @@ export function minimaxEdits(field, params, edits = null, { maxEvals = 1200, min
     });
     pass((st, edge) => edge >= cur.border && st.worst < cur.worst - 0.25 && st.cv <= cur.cv, [12,6,3,1], p => evals < limit && critical.has(p.id));
   }
-  if (!improved) return { edits: null, before: start, after: cur, evals };
+  if (!improved || !(cur.worst < start.worst - 1 || cur.cv < start.cv - 0.004 || (start.border < minBorderM && cur.border > start.border + 0.5))) return { edits: null, before: start, after: start, evals };
   const out = samples.map(q => ({ id: q.id, x: q.x, y: q.y, unitId: q.unitId, s: q.s, manual: false, offTrack: false }));
   return { edits: { signature: paramsSignature(sc.params), samples: out }, before: start, after: cur, evals };
 }

@@ -11,7 +11,7 @@ export function installMonitor(app) {
   /** @type {any} */ const mon = { mode: 'pe', modeN: 0, voice: false, follow: true, up: 'rumo', course: null, heading: null, compass: false, compassAt: 0, trackId: null, flipped: false, active: false, watchId: null, pos: null, session: {}, wake: null, arrivedId: null, ticker: 0 };
 
   // Só a passagem pela rota. Nunca persiste posição do aparelho ou confirmação de coleta.
-  const bookmark = 'schmidt.guia.541.' + window.location.pathname;
+  const bookmark = 'schmidt.guia.541.' + (window.location?.pathname ?? "");
   const planId = sc => JSON.stringify([ui.key,sc.samples.map(p=>[p.id,p.x,p.y,p.trackId])]);
   function readResume(sc) {
     try {

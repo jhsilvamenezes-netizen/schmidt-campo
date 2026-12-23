@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-yf7V9P64SBiuFtH005EJ1yqAsbn/0uXIWW12+lAbQws=' 'sha256-jcizfK3Wzd7aJXMAXQEWhGmiA2h05q/hEdYwCJmdUZc='; style-src 'sha256-DENHSVZSNxBvFvl2e/ZYAQgCKFQQEdxZGEJu0IVllpw='; img-src 'self' data: blob: https://services.arcgisonline.com; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-yf7V9P64SBiuFtH005EJ1yqAsbn/0uXIWW12+lAbQws=' 'sha256-Mkj6uppOgNsDMZZS6bS4EM6kX7y6OtXJucMMZi6en+Q='; style-src 'sha256-DENHSVZSNxBvFvl2e/ZYAQgCKFQQEdxZGEJu0IVllpw='; img-src 'self' data: blob: https://services.arcgisonline.com; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#023628" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#01261c" media="(prefers-color-scheme: dark)">
 <title>Teste 5.4.1 · SCHMIDT CAMPO</title>
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="marca.svg"><link rel="apple-touch-icon" href="marca-180.png"><link rel="manifest" href="teste.webmanifest">
@@ -4509,7 +4509,7 @@ function minimaxEdits(field, params, edits = null, { maxEvals = 1200, minBorderM
     });
     pass((st, edge) => edge >= cur.border && st.worst < cur.worst - 0.25 && st.cv <= cur.cv, [12,6,3,1], p => evals < limit && critical.has(p.id));
   }
-  if (!improved) return { edits: null, before: start, after: cur, evals };
+  if (!improved || !(cur.worst < start.worst - 1 || cur.cv < start.cv - 0.004 || (start.border < minBorderM && cur.border > start.border + 0.5))) return { edits: null, before: start, after: start, evals };
   const out = samples.map(q => ({ id: q.id, x: q.x, y: q.y, unitId: q.unitId, s: q.s, manual: false, offTrack: false }));
   return { edits: { signature: paramsSignature(sc.params), samples: out }, before: start, after: cur, evals };
 }
@@ -6576,7 +6576,7 @@ function installMonitor(app) {
   /** @type {any} */ const mon = { mode: 'pe', modeN: 0, voice: false, follow: true, up: 'rumo', course: null, heading: null, compass: false, compassAt: 0, trackId: null, flipped: false, active: false, watchId: null, pos: null, session: {}, wake: null, arrivedId: null, ticker: 0 };
 
   // Só a passagem pela rota. Nunca persiste posição do aparelho ou confirmação de coleta.
-  const bookmark = 'schmidt.guia.541.' + window.location.pathname;
+  const bookmark = 'schmidt.guia.541.' + (window.location?.pathname ?? "");
   const planId = sc => JSON.stringify([ui.key,sc.samples.map(p=>[p.id,p.x,p.y,p.trackId])]);
   function readResume(sc) {
     try {
